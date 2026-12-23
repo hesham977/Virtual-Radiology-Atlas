@@ -1,6 +1,6 @@
 # Virtual Radiology Atlas: sources and licences
 
-By Prof. Hesham N. Mustafa. Free website for anatomy teaching; not for diagnosis.
+© 2026 Prof. Hesham N. Mustafa (interface, software and simulated X-ray views). Free website for anatomy teaching; not for diagnosis.
 
 ## Imaging data (CT, MRI, simulated X-ray)
 Files in `data-rad/` (about 250 MB, 42 cases; each case downloads only when chosen), prepared for the 3D Anatomy Atlas and moved here.
