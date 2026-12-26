@@ -1,7 +1,7 @@
 /* Virtual Radiology Atlas: page shell (language, theme, modality buttons) around the imaging viewer in rad.js. */
-import { LANGS, loadNames, initialLang, setLangCode, lang, applyStatic } from './i18n.js?v=r7';
-import { openRad, radLang } from './rad.js?v=r7';
-import { learnOpen, learnClose } from './learn.js?v=r7';
+import { LANGS, loadNames, initialLang, setLangCode, lang, applyStatic } from './i18n.js?v=r8';
+import { openRad, radLang } from './rad.js?v=r8';
+import { learnOpen, learnClose } from './learn.js?v=r8';
 const $ = (s) => document.querySelector(s);
 const FLAGS = {
   en: '<svg viewBox="0 0 60 40"><rect width="60" height="40" fill="#012169"/><path d="M0 0l60 40M60 0 0 40" stroke="#fff" stroke-width="8"/><path d="M0 0l60 40M60 0 0 40" stroke="#C8102E" stroke-width="3"/><path d="M30 0v40M0 20h60" stroke="#fff" stroke-width="12"/><path d="M30 0v40M0 20h60" stroke="#C8102E" stroke-width="7"/></svg>',
@@ -44,6 +44,6 @@ new ResizeObserver(() => document.documentElement.style.setProperty('--top', $('
 (async () => {
   setLangCode(initialLang()); applyStatic(); buildLangMenu();
   if (innerWidth < 760 || innerHeight < 481) $('#side').classList.add('closed');
-  try { await loadNames('data/names.json?v=r7'); applyStatic(); await openRad(); document.body.dataset.ready = '1'; }
+  try { await loadNames('data/names.json?v=r8'); applyStatic(); await openRad(); document.body.dataset.ready = '1'; }
   catch (e) { const f = $('#fatal'); f.hidden = false; f.textContent = 'Could not load the imaging data. Please reload the page. ' + e.message; }
 })();
