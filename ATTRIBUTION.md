@@ -72,3 +72,7 @@ In CT s1621 the vertebral ends of ribs 8 to 12 were renumbered; two impossible s
 
 ## Structure names
 Translated structure names (`data/names.json`) are shared with the [3D Anatomy Atlas](https://github.com/hesham977/Anatomy-Atlas).
+
+## Checking
+
+- r5: a random sample of 300 of the 2,125 structure outlines was looked at one by one, and the sides and the order of all vertebrae and ribs were checked by program. Changes to the TotalSegmentator labels: the part of the "spinal cord" label below L1-L2 (L2-L3 in the newborn) is now a separate structure, cauda equina, in CT, MRI and X-ray views; labels that also hold the main bronchi or the coccyx are named "Trachea and main bronchi" and "Sacrum and coccyx".
