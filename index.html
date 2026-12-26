@@ -7,9 +7,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Virtual Radiology Atlas</title>
 <script src="guard.js?v=1"></script>
-<meta name="description" content="Free interactive radiology atlas for students: labelled CT, MRI and X-ray studies in axial, coronal and sagittal planes, with self-test, in 11 languages.">
+<meta name="description" content="Free interactive radiology atlas for students: labelled CT, MRI and X-ray studies in axial, coronal and sagittal planes, with lectures, a question bank and clinical cases.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23161719'/%3E%3Cpath d='M9 23 23 9' stroke='%23e7c98f' stroke-width='3.2' stroke-linecap='round'/%3E%3Ccircle cx='8' cy='21' r='2.6' fill='%23e7c98f'/%3E%3Ccircle cx='11' cy='24' r='2.6' fill='%23e7c98f'/%3E%3Ccircle cx='21' cy='8' r='2.6' fill='%23e7c98f'/%3E%3Ccircle cx='24' cy='11' r='2.6' fill='%23e7c98f'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=r6">
+<link rel="stylesheet" href="style.css?v=r7">
 <script>try{var th=localStorage.getItem('atlas.theme');if(th)document.documentElement.dataset.theme=th}catch(e){}</script>
 <meta name="author" content="Prof. Hesham N. Mustafa">
 <meta name="copyright" content="© 2026 Prof. Hesham N. Mustafa. Original scientific content: all rights reserved.">
@@ -37,10 +37,13 @@
     <button id="langBtn" class="pill" data-i18n-title="language"><span class="flag" id="langFlag"></span><svg class="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
     <ul id="langMenu" hidden></ul>
   </div>
-  <div class="top3d three" id="modTop" role="tablist">
+  <div class="top3d six rsix" id="modTop" role="tablist">
     <button class="b3d sap on" role="tab" data-m="ct"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="12" cy="12" r="4.5"/><path d="M12 7.5v9"/></svg><span data-i18n="m_ct">CT</span><i>19</i></button>
     <button class="b3d ame" role="tab" data-m="mr"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M3.500 12h4.500M16 12h4.500"/></svg><span data-i18n="m_mr">MRI</span><i>23</i></button>
     <button class="b3d tea" role="tab" data-m="xr"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 6v12M8 8.500c2-1 6-1 8 0M7.500 12c2.500-1 6.500-1 9 0M8 15.500c2-1 6-1 8 0"/></svg><span data-i18n="m_xr">X-ray</span><i>14</i></button>
+    <button class="b3d emr" data-l="L"><svg viewBox="0 0 24 24"><path d="M4 5.500c3-1.300 5.500-1 8 .7 2.500-1.700 5-2 8-.7V18c-3-1.200-5.500-1-8 .7-2.500-1.700-5-1.900-8-.7zM12 6.200v12.500"/></svg><span data-i18n="lectures">Lectures</span><i>80</i></button>
+    <button class="b3d eme" data-l="Q"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.2 9.3a2.9 2.9 0 1 1 4.2 2.6c-.9.5-1.4 1-1.4 2M12 17.2v.1"/></svg><span data-i18n="mode_mcq">Question bank</span><i>104</i></button>
+    <button class="b3d cop" data-l="C"><svg viewBox="0 0 24 24"><path d="M6 3H4.5v5a4.5 4.5 0 0 0 9 0V3H12M9 12.500V15a5 5 0 0 0 10 0v-1.500"/><circle cx="19" cy="11" r="2.300"/></svg><span data-i18n="mode_case">Clinical cases</span><i>24</i></button>
   </div>
 </header>
 
@@ -55,9 +58,11 @@
     <h3><i>1</i><span data-i18n="view_h">View</span></h3>
     <div class="chips" id="radPlane"><button data-p="ax" class="on" data-i18n="c_tra">Transverse</button><button data-p="cor" data-i18n="c_cor">Coronal</button><button data-p="sag" data-i18n="c_sag">Sagittal</button></div>
     <div class="chips" id="radXv" hidden><button data-v="ap" class="on" data-i18n="xr_ap">Frontal (AP)</button><button data-v="lat" data-i18n="xr_lat">Lateral</button></div>
+    <div id="radPts" hidden><h4 data-i18n="rad_named">Named slices</h4><div class="chips"></div></div>
     <div id="radWinCt"><h4 data-i18n="rad_win">Window</h4>
       <div class="chips"><button data-w="soft" class="on" data-i18n="w_soft">Soft tissue</button><button data-w="lung" data-i18n="w_lung">Lung</button><button data-w="bone" data-i18n="w_bone">Bone</button><button data-w="brain" data-i18n="w_brain">Brain</button><button data-w="liver" data-i18n="w_liver">Liver</button></div></div>
     <label class="tog"><input id="radOv" type="checkbox" class="sw" checked><span data-i18n="rad_labels">Coloured labels</span></label>
+    <label class="tog"><input id="radNm" type="checkbox" class="sw" checked><span data-i18n="rad_names">Names on the picture</span></label>
     <input id="radOp" type="range" min="10" max="85" value="45" data-i18n-title="rad_op">
     <div class="row"><button id="radQuiz" data-i18n="rad_quiz">Test yourself</button><button id="radReset" data-i18n="reset_view">Reset view</button></div>
     <div id="radQ"></div>
@@ -93,8 +98,9 @@
     <button id="radDown" class="icon"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
   </div>
 </section>
+<section id="learn" dir="ltr" lang="en" hidden></section>
 <div id="fatal" hidden></div>
-<script type="module" src="app.js?v=r6"></script>
-<script type="module" src="stats.js?v=r6"></script>
+<script type="module" src="app.js?v=r7"></script>
+<script type="module" src="stats.js?v=r7"></script>
 </body>
 </html>

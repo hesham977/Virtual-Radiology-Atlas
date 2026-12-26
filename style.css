@@ -572,3 +572,32 @@ button.b3d:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
   #side{max-height:calc(100% - var(--top) - 12px)}
 }
 @media (max-height:480px) and (orientation:landscape){ #radView>#radSliceBox,#radSliceBox{top:calc(var(--top) + 4px);transform:none;padding:4px;gap:3px;max-height:calc(100% - var(--top) - 10px)} #radSliceBox input{height:calc(100vh - var(--top) - 106px)!important} }
+
+#radSliceBox{top:calc(50% + var(--top)/2)} #radSliceBox .rail{height:min(42vh,320px,calc(100vh - var(--top) - 130px))}
+/* ---- lectures, question bank and clinical cases beside the picture ---- */
+#radPts .chips{gap:5px} #radPts .chips button{padding:5px 9px;font-size:12px}
+@media (min-width:761px){ .top3d.rsix button.b3d{flex:1 1 auto} }
+#learn{position:fixed;z-index:12;right:10px;top:calc(var(--top) + 8px);bottom:10px;width:392px;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line2);border-radius:18px;color:var(--txt);box-shadow:0 14px 40px rgba(0,0,0,.45);overflow:hidden}
+#learn[hidden]{display:none}
+body.learn #radView,[dir=rtl] body.learn #radView{padding-right:410px}
+body.learn #radSliceBox{right:424px} [dir=rtl] body.learn #radSliceBox{right:auto}
+#learn .lnh{display:flex;gap:6px;align-items:center;padding:9px 10px 7px;border-bottom:1px solid var(--line)}
+#learn select{flex:1 1 0;min-width:0;padding:7px 9px;border-radius:10px;border:1px solid var(--line2);background:var(--panel2);color:var(--txt);font:inherit;font-size:13px;font-weight:600} #learn select option{background:#1b1c20;color:#eef0f3}
+#learn select.s2{flex-grow:.8}
+#learn .lnh button{width:32px;height:32px;padding:0;flex:none;font-size:18px;line-height:1}
+#learn .lnb{flex:1;overflow:auto;padding:10px 14px 12px;font-size:14px;line-height:1.5;scrollbar-width:thin;overscroll-behavior:contain}
+#learn h3{margin:0 0 8px;font-size:16.5px;line-height:1.25;color:var(--gold);letter-spacing:0;text-transform:none;display:block}
+#learn p{margin:0 0 8px} #learn ul{margin:0 0 9px;padding-left:18px} #learn li{margin:0 0 5px}
+#learn table{width:100%;border-collapse:collapse;margin:2px 0 10px;font-size:12.8px;line-height:1.35} #learn th,#learn td{border:1px solid var(--line2);padding:4px 7px;text-align:left;vertical-align:top} #learn th{background:var(--panel2);color:var(--gold);font-weight:700}
+#learn .cl{border-left:3px solid #e07a5f;background:rgba(224,122,95,.12);border-radius:0 10px 10px 0;padding:7px 10px;margin:0 0 8px} #learn .cl b:first-child{color:inherit}
+#learn .opt{display:block;width:100%;text-align:left;white-space:normal;margin:0 0 7px;padding:8px 11px;font-size:13.6px;line-height:1.35;border-radius:12px}
+#learn .opt.ok{background:linear-gradient(180deg,#43d98f,#28a868);color:#06200f;font-weight:700} #learn .opt.bad{background:linear-gradient(180deg,#ff7b86,#d9424f);color:#2b0509;font-weight:700} #learn .opt:disabled{opacity:1}
+#learn .lnf{display:flex;gap:8px;align-items:center;padding:7px 10px 9px;border-top:1px solid var(--line)} #learn .lnf button{flex:1;padding:7px 8px;font-size:13px} #learn .lnf span{flex:none;font-size:12.5px;color:var(--mut);font-variant-numeric:tabular-nums}
+@media (max-width:1100px) and (min-width:761px){ #learn{width:330px} body.learn #radView,[dir=rtl] body.learn #radView{padding-right:346px} body.learn #radSliceBox{right:358px} }
+@media (max-width:760px) and (orientation:portrait){
+  #learn{left:6px;right:6px;width:auto;top:auto;bottom:6px;height:46%;border-radius:15px} body.learn #radView,[dir=rtl] body.learn #radView{padding-right:0;padding-bottom:calc(46vh + 8px)}
+  body.learn #radSliceBox{right:8px;top:calc(var(--top) + 8px);transform:none;padding:5px;gap:3px} body.learn #radSliceBox .rail{height:calc(54vh - var(--top) - 116px);min-height:40px}
+  #learn .lnh{padding:6px 7px 5px} #learn .lnb{padding:8px 11px;font-size:13.4px} #learn .lnf{padding:5px 7px 6px} #learn select{font-size:12.4px;padding:5px 6px}
+}
+@media (max-width:760px) and (orientation:portrait){ .top3d.rsix button.b3d:nth-child(n),[dir=rtl] .top3d.rsix button.b3d:nth-child(n){grid-column:span 4;font-size:11.5px} }
+@media (max-height:480px) and (orientation:landscape){ #learn{width:44%;right:4px;bottom:4px;top:calc(var(--top) + 3px)} body.learn #radView,[dir=rtl] body.learn #radView{padding-right:calc(44% + 8px)} body.learn #radSliceBox{right:calc(44% + 12px)} #learn .lnh{padding:4px 6px} #learn .lnb{padding:6px 10px;font-size:13px} #learn .lnf{padding:3px 6px 4px} #learn .lnf button{padding:4px 6px} #learn .lnh button{width:28px;height:28px} #learn select{padding:4px 6px} }

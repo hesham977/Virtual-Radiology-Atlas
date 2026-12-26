@@ -2,10 +2,10 @@
    Data: TotalSegmentator v3.0.0 (CT and MRI datasets, CC BY 4.0), packaged by tools/build_rad.py.
    Volumes are stored vol[z][y][x]: x toward the patient's left, y toward posterior, z toward inferior,
    so every view is drawn in radiological convention (patient's right on the viewer's left, anterior on the left of sagittal views). */
-import { t, dn, latinOf } from './i18n.js?v=r6';
+import { t, dn, latinOf } from './i18n.js?v=r7';
 
 const $ = (s) => document.querySelector(s);
-const DIR = 'data-rad/', VER = 'r5';
+const DIR = 'data-rad/', VER = 'r7';
 const PLANES = { ax: 'c_tra', cor: 'c_cor', sag: 'c_sag' };
 const GROUPS = ['bone', 'cartilage', 'muscle', 'heart', 'artery', 'vein', 'resp', 'dig', 'uro', 'repro', 'endo', 'nerve', 'finding'];
 const ORIENT = { ax: ['A', 'P', 'R', 'L'], cor: ['S', 'I', 'R', 'L'], sag: ['S', 'I', 'A', 'P'], ap: ['S', 'I', 'R', 'L'], lat: ['S', 'I', 'A', 'P'] };
@@ -13,7 +13,7 @@ const WIN_CT = ['soft', 'lung', 'bone', 'brain', 'liver'];
 
 const D = {};                                  // loaded studies, by key 'ct_s0777', 'xr_s0777'...
 let CASES = null;                              // cases.json: { ct: [...], mr: [...], xr: [...] }
-const S = { mod: 'ct', ovm: { ct: true, mr: true, xr: false }, cases: {}, plane: 'ax', xv: 'ap', idx: {}, win: {}, ov: true, op: 0.45, sel: 0, zoom: 1, panX: 0, panY: 0, quiz: null, score: [0, 0], filter: '' };
+const S = { mod: 'ct', ovm: { ct: true, mr: true, xr: false }, cases: {}, plane: 'ax', xv: 'ap', idx: {}, win: {}, ov: true, op: 0.45, sel: 0, zoom: 1, panX: 0, panY: 0, nm: true, nmm: { ct: true, mr: true, xr: false }, pt: '', keep: null, quiz: null, score: [0, 0], filter: '' };
 let cv, g, off, offG, view = null, started = false, raf = 0;
 
 /* ---------------------------------------------------------------- loading */
@@ -50,6 +50,7 @@ async function load(mod) {
       J.img = img; J.lab = lab;
       const [nx, ny, nz] = J.dim;
       J.idx = { ax: Math.round(nz * 0.45), cor: Math.round(ny * 0.45), sag: Math.round(nx / 2) };
+      const pk = ptSlices(J); if (pk.length) J.idx[J.plane] = pk.reduce((a, b) => (b[1] > a[1] ? b : a))[0];      // open on the slice with most names
       D[k] = prep(J);
     }
     if (!S.win[k]) S.win[k] = mod === 'ct' ? (S.win.ctLast || J_win(D[k], 'soft')).slice() : [128, 256];
@@ -62,6 +63,85 @@ function prep(J) {
   J.rgb = new Uint8Array(256 * 3);
   for (const e of J.labels) { const h = e.col; for (let k = 0; k < 3; k++) J.rgb[e.id * 3 + k] = parseInt(h.slice(1 + 2 * k, 3 + 2 * k), 16); }
   return J;
+}
+
+/* ---------------------------------------------------------------- names beside the picture */
+const NAX = { ax: 2, cor: 1, sag: 0 };
+// named points of a study are placed on single slices of its own plane: [slice, number of names]
+function ptSlices(J) {
+  if (!J.pts) return [];
+  const m = new Map(), a = NAX[J.plane || 'ax'];
+  for (const p of J.pts) m.set(p[1 + a], (m.get(p[1 + a]) || 0) + 1);
+  return [...m].sort((x, y) => x[0] - y[0]);
+}
+// the structures of the present slice with a point inside each: { n, c, r, col, id, a }
+function namesNow() {
+  const { J, lab, w, h, base, sc, sr, k } = view, K = `${key()}|${S.mod === 'xr' ? S.xv : S.plane}|${k}`;
+  if (S.nmc && S.nmc.K === K) return S.nmc.list;
+  const N = new Float64Array(256 * 3), list = [];
+  for (let r = 0; r < h; r++) for (let c = 0, s = base + r * sr; c < w; c++, s += sc) { const l = lab[s]; if (l) { N[l * 3]++; N[l * 3 + 1] += c; N[l * 3 + 2] += r; } }
+  const best = new Map(), min = S.mod === 'xr' ? 300 : 12;
+  for (const e of J.labels) if (N[e.id * 3] >= min) best.set(e.id, { n: e.n, col: e.col, id: e.id, a: N[e.id * 3], x: N[e.id * 3 + 1] / N[e.id * 3], y: N[e.id * 3 + 2] / N[e.id * 3], d: 1e9 });
+  for (let r = 0; r < h; r++) for (let c = 0, s = base + r * sr; c < w; c++, s += sc) {
+    const b = lab[s] && best.get(lab[s]); if (!b) continue;
+    const inn = c > 0 && c < w - 1 && r > 0 && r < h - 1 && lab[s - sc] === b.id && lab[s + sc] === b.id && lab[s - sr] === b.id && lab[s + sr] === b.id;
+    const d = (c - b.x) ** 2 + (r - b.y) ** 2 + (inn ? 0 : 9); if (d < b.d) { b.d = d; b.c = c; b.r = r; }
+  }
+  list.push(...best.values());
+  if (J.pts && S.plane === (J.plane || 'ax')) {
+    const a = NAX[S.plane], tol = J.sp[a] < 2 ? 2 : 0; let nk = -1;
+    for (const [q] of ptSlices(J)) if (Math.abs(q - k) <= tol && (nk < 0 || Math.abs(q - k) < Math.abs(nk - k))) nk = q;
+    for (const p of J.pts) if (p[1 + a] === nk && !list.some(e => e.id && e.n === p[0])) list.push({ n: p[0], col: '#f0cf92', id: 0, a: 1e9, c: S.plane === 'sag' ? p[2] : p[1], r: S.plane === 'ax' ? p[2] : p[3] });
+  }
+  S.nmc = { K, list }; return list;
+}
+const namesOn = () => S.nm && !(S.quiz && !S.quiz.done) && !!view;
+function nameW() { const W = cv.clientWidth; return W < 480 ? 84 : W < 760 ? 112 : 168; }
+function wrapName(s, w) {
+  const out = []; let l = '';
+  for (const q of s.split(' ')) { const m = l ? `${l} ${q}` : q; if (l && g.measureText(m).width > w) { out.push(l); l = q; } else l = m; }
+  out.push(l); return out;
+}
+function drawNames(f) {
+  const W = cv.clientWidth, H = cv.clientHeight, small = W < 760, nw = nameW(), lh = small ? 11 : 13, a = area();
+  g.font = `600 ${small ? 10 : 11.5}px system-ui,sans-serif`; g.textBaseline = 'middle';
+  const y0 = small ? 26 : 34, y1 = H - (small ? 34 : 14), items = [];
+  for (const e of namesNow()) {
+    const x = f.x + (e.c + 0.5) / view.w * f.dw, y = f.y + (e.r + 0.5) / view.h * f.dh;
+    if (x < 4 || y < 4 || x > W - 4 || y > H - 4) continue;
+    const on = (e.id && e.id === S.sel) || (!e.id && e.n === S.pt);
+    items.push({ e, x, y, on, L: wrapName(dn(e.n), nw) });
+  }
+  items.sort((p, q) => q.on - p.on || q.e.a - p.e.a);
+  const mid = Math.max(20, Math.min(W - 20, f.x + f.dw / 2)), side = [[], []], use = [0, 0], cap = [y1 - y0, y1 - y0 - 34];
+  for (const i of items) {
+    const hh = i.L.length * lh + 4; let q = i.x < mid ? 0 : 1;
+    if (use[q] + hh > cap[q]) q = 1 - q;
+    if (use[q] + hh > cap[q]) continue;
+    use[q] += hh; i.h = hh; side[q].push(i);
+  }
+  const col = [Math.max(a.l + nw, Math.min(f.x - 8, mid - 40)), Math.min(W - a.r - nw, Math.max(f.x + f.dw + 8, mid + 40))];
+  for (let q = 0; q < 2; q++) {
+    const Z = side[q].sort((p, r) => p.y - r.y), bot = y0 + cap[q];
+    let y = y0; for (const i of Z) { i.t = Math.max(y, i.y - i.h / 2); y = i.t + i.h; }
+    y = bot; for (let j = Z.length - 1; j >= 0; j--) { Z[j].t = Math.min(Z[j].t, y - Z[j].h); y = Z[j].t; }
+    for (const i of Z) {
+      const cy = i.t + i.h / 2, tx = col[q], s = q ? 1 : -1;
+      g.lineWidth = i.on ? 1.8 : 1; g.strokeStyle = i.on ? '#ffe9a8' : 'rgba(255,255,255,.5)';
+      g.beginPath(); g.moveTo(tx - s * 2, cy); g.lineTo(tx - s * 9, cy); g.lineTo(i.x, i.y); g.stroke();
+      g.fillStyle = i.e.col; g.strokeStyle = '#000'; g.lineWidth = 1; g.beginPath(); g.arc(i.x, i.y, i.on ? 4 : 2.6, 0, 7); g.fill(); g.stroke();
+      g.textAlign = q ? 'left' : 'right';
+      const tw = Math.max(...i.L.map(l => g.measureText(l).width));
+      g.fillStyle = i.on ? 'rgba(90,66,20,.95)' : 'rgba(0,0,0,.62)'; g.fillRect(q ? tx - 1 : tx - tw - 3, i.t + 1, tw + 4, i.h - 2);
+      g.fillStyle = i.on ? '#ffe9a8' : '#eef0f3'; i.L.forEach((l, j) => g.fillText(l, tx + (q ? 1 : -1), i.t + 2 + lh * (j + 0.5)));
+    }
+  }
+  g.textBaseline = 'alphabetic';
+}
+// free width beside the slice slider, and room for the names
+function area() {
+  const W = cv.clientWidth, rail = S.mod === 'xr' ? 8 : W < 600 ? 50 : 66, rtl = document.documentElement.dir === 'rtl';
+  return { l: rtl ? rail : 8, r: rtl ? 8 : rail };
 }
 
 /* ---------------------------------------------------------------- slices */
@@ -113,11 +193,19 @@ function paint() {
 function fit() {
   const W = cv.clientWidth, H = cv.clientHeight, mw = view.w * view.pw, mh = view.h * view.ph;
   const rail = S.mod === 'xr' ? 0 : W < 600 ? 50 : 70;
-  const s = Math.min((W - 40 - 2 * rail) / mw, (H - 70) / mh) * S.zoom;
+  let aw = W - 40 - 2 * rail, cx = W / 2;
+  if (namesOn()) { const a = area(), n = nameW() + 10; aw = W - a.l - a.r - 2 * n; cx = a.l + n + aw / 2; }
+  const s = Math.min(aw / mw, (H - 70) / mh) * S.zoom;
   const dw = mw * s, dh = mh * s;
-  return { s, x: (W - dw) / 2 + S.panX, y: (H - dh) / 2 + S.panY + 10, dw, dh };
+  return { s, cx, x: cx - dw / 2 + S.panX, y: (H - dh) / 2 + S.panY + 10, dw, dh };
+}
+// a view may ask for a part of a tall picture: rows f[0] to f[1]
+function frame() {
+  S.zoom = 1; S.panX = S.panY = 0; const f = fit(), [a, b] = S.frame, W = cv.clientWidth, H = cv.clientHeight;
+  S.zoom = Math.max(1, Math.min((H - 60) / ((b - a) / view.h * f.dh), (W - 16) / f.dw)); S.panY = -((a + b) / 2 / view.h - 0.5) * f.dh * S.zoom;
 }
 function draw() {
+  if (S.frame) frame();
   const dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -125,8 +213,9 @@ function draw() {
   const f = fit();
   g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
   g.drawImage(off, f.x, f.y, f.dw, f.dh);
+  if (namesOn()) drawNames(f);
   // scale bar: 5 cm
-  const L = 50 * f.s, bx = W - 26 - L, by = H - 26;
+  const L = 50 * f.s, bx = W - 26 - L - (S.mod !== 'xr' && W < 760 ? area().r : 0), by = H - 26;
   g.strokeStyle = '#e4c07e'; g.lineWidth = 2; g.beginPath(); g.moveTo(bx, by - 5); g.lineTo(bx, by); g.lineTo(bx + L, by); g.lineTo(bx + L, by - 5); g.stroke();
   g.fillStyle = '#e4c07e'; g.font = '600 11px system-ui,sans-serif'; g.textAlign = 'center'; g.direction = 'ltr'; g.fillText('5 cm', bx + L / 2, by - 7);
   // orientation letters
@@ -148,6 +237,7 @@ function head() {
   }
   $('#radHead').textContent = p.map(x => `\u2068${x}\u2069`).join(' · ');
   const sl = $('#radSlice');
+  for (const b of $('#radPts').lastElementChild.children) b.classList.toggle('on', S.plane === (J.plane || 'ax') && +b.dataset.k === view.k);
   sl.hidden = S.mod === 'xr'; $('#radSliceBox').hidden = S.mod === 'xr';
   if (S.mod !== 'xr') { sl.max = view.n - 1; sl.value = view.n - 1 - view.k; }
 }
@@ -176,7 +266,7 @@ const esc = (x) => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;
 
 /* ---------------------------------------------------------------- selection, list, info */
 function select(id, go = false) {
-  S.sel = id === S.sel && !go ? 0 : id;
+  S.sel = id === S.sel && !go ? 0 : id; S.pt = '';
   if (S.sel && go && S.mod !== 'xr') { const J = D[key()]; J.idx[S.plane] = bestSlice(J, S.sel, S.plane); }
   card(); listSel(); redraw();
 }
@@ -203,7 +293,8 @@ function card() {
 }
 function buildList() {
   const ul = $('#radList'), J = D[key()]; ul.innerHTML = ''; if (!J) return;
-  if (!J.labels.length) { const li = document.createElement('li'); li.className = 'none'; li.textContent = t('rad_nolabels'); ul.appendChild(li); return; }
+  ptChips(J);
+  if (!J.labels.length && !J.pts) { const li = document.createElement('li'); li.className = 'none'; li.textContent = t('rad_nolabels'); ul.appendChild(li); return; }
   const f = S.filter.trim().toLowerCase();
   for (const gk of GROUPS) {
     const items = J.labels.filter(e => e.g === gk && (!f || dn(e.n).toLowerCase().includes(f) || e.n.toLowerCase().includes(f) || latinOf(e.n).toLowerCase().includes(f)));
@@ -217,9 +308,29 @@ function buildList() {
       ul.appendChild(li);
     }
   }
+  if (J.pts) {
+    const seen = new Set(), a = NAX[J.plane || 'ax'], it = J.pts.filter(p => (!f || dn(p[0]).toLowerCase().includes(f) || p[0].toLowerCase().includes(f)) && !seen.has(p[0]) && seen.add(p[0]));
+    if (it.length) { const h = document.createElement('li'); h.className = 'grp'; h.textContent = t('rad_named'); ul.appendChild(h); }
+    for (const p of it.sort((x, y) => dn(x[0]).localeCompare(dn(y[0])))) {
+      const li = document.createElement('li'); li.dataset.pt = p[0]; li.innerHTML = '<i style="background:#f0cf92"></i><span></span>'; li.lastChild.textContent = dn(p[0]);
+      li.onclick = () => { if (S.quiz) quizStop(); S.sel = 0; S.pt = p[0]; setPlane(J.plane || 'ax'); J.idx[S.plane] = p[1 + a]; setNames(true); card(); listSel(); redraw(); };
+      ul.appendChild(li);
+    }
+  }
   listSel();
 }
-function listSel() { for (const li of document.querySelectorAll('#radList li[data-id]')) li.classList.toggle('on', +li.dataset.id === S.sel); }
+function ptChips(J) {
+  const box = $('#radPts'), P = ptSlices(J); box.hidden = !P.length; box.lastElementChild.innerHTML = '';
+  for (const [k, n] of P) {
+    const b = document.createElement('button'); b.textContent = `\u2066${k + 1} (${n})\u2069`; b.dataset.k = k;
+    b.onclick = () => { if (S.quiz) quizStop(); setPlane(J.plane || 'ax'); J.idx[S.plane] = k; setNames(true); redraw(); };
+    box.lastElementChild.appendChild(b);
+  }
+}
+function setPlane(p) { S.plane = p; for (const b of $('#radPlane').children) b.classList.toggle('on', b.dataset.p === p); }
+function setNames(on) { S.nm = S.nmm[S.mod] = on; $('#radNm').checked = on; }
+function listSel() { for (const li of document.querySelectorAll('#radList li[data-id]')) li.classList.toggle('on', +li.dataset.id === S.sel);
+  for (const li of document.querySelectorAll('#radList li[data-pt]')) li.classList.toggle('on', li.dataset.pt === S.pt); }
 
 function about() {
   const J = D[key()]; if (!J) return;
@@ -281,9 +392,10 @@ function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.fl
 
 /* ---------------------------------------------------------------- controls */
 async function setMod(m) {
+  S.frame = null;
   if (S.quiz) quizStop();
-  S.mod = m; S.sel = 0; S.zoom = 1; S.panX = S.panY = 0;
-  S.ov = S.ovm[m]; $('#radOv').checked = S.ov;
+  S.mod = m; S.sel = 0; S.pt = ''; S.zoom = 1; S.panX = S.panY = 0;
+  S.ov = S.ovm[m]; $('#radOv').checked = S.ov; S.nm = S.nmm[m]; $('#radNm').checked = S.nm;
   caseMenu();
   for (const b of $('#radMod').children) b.classList.toggle('on', b.dataset.m === m);
   $('#radPlane').hidden = m === 'xr'; $('#radXv').hidden = m !== 'xr';
@@ -314,13 +426,14 @@ function syncWin() {
   for (const b of $('#radWinCt').children) { const w = J.windows && J.windows[b.dataset.w]; b.classList.toggle('on', S.mod === 'ct' && !!w && w[0] === L && w[1] === W); }
 }
 function bind() {
-  cv = $('#radCv'); g = cv.getContext('2d'); off = document.createElement('canvas'); offG = off.getContext('2d');
-  $('#radCase').onchange = (e) => { if (S.quiz) quizStop(); S.cases[S.mod] = e.target.value; S.sel = 0; S.zoom = 1; S.panX = S.panY = 0; card(); showCase(); };
+  cv = $('#radCv'); for (const q of ['wheel', 'pointerdown', 'dblclick']) cv.addEventListener(q, () => { S.frame = null; }, { passive: true, capture: true }); for (const q of ['#radCase', '#radXv', '#radPlane', '#radReset']) $(q).addEventListener(q === '#radCase' ? 'change' : 'click', () => { S.frame = null; }, true); g = cv.getContext('2d'); off = document.createElement('canvas'); offG = off.getContext('2d');
+  $('#radCase').onchange = (e) => { if (S.quiz) quizStop(); S.cases[S.mod] = e.target.value; S.sel = 0; S.pt = ''; S.zoom = 1; S.panX = S.panY = 0; card(); showCase(); };
   $('#radMod').onclick = (e) => { const m = e.target.closest('button')?.dataset.m; if (m && m !== S.mod) setMod(m); };
   $('#radPlane').onclick = (e) => { const p = e.target.closest('button')?.dataset.p; if (!p) return; S.plane = p; S.zoom = 1; S.panX = S.panY = 0; for (const b of $('#radPlane').children) b.classList.toggle('on', b.dataset.p === p); if (S.quiz) quizStop(); if (S.sel) select(S.sel, true); else redraw(); };
   $('#radXv').onclick = (e) => { const v = e.target.closest('button')?.dataset.v; if (!v) return; S.xv = v; for (const b of $('#radXv').children) b.classList.toggle('on', b.dataset.v === v); if (S.quiz) quizStop(); S.zoom = 1; S.panX = S.panY = 0; redraw(); };
   $('#radWinCt').onclick = (e) => { const w = e.target.closest('button')?.dataset.w, J = D[key()]; if (!w || !J || S.mod !== 'ct') return; S.win[key()] = J_win(J, w); S.win.ctLast = S.win[key()]; syncWin(); redraw(); };
   $('#radOv').onchange = (e) => { S.ov = S.ovm[S.mod] = e.target.checked; redraw(); };
+  $('#radNm').onchange = (e) => { S.nm = S.nmm[S.mod] = e.target.checked; redraw(); };
   $('#radOp').oninput = (e) => { S.op = +e.target.value / 100; redraw(); };
   $('#radFilter').oninput = (e) => { S.filter = e.target.value; buildList(); };
   $('#radQuiz').onclick = () => { if (S.quiz) quizStop(); else { $('#radQuiz').classList.add('on'); quizStart(); } };
@@ -375,7 +488,7 @@ function bind() {
 }
 function zoomAt(x, y, k) {
   const z = Math.max(1, Math.min(8, S.zoom * k)); k = z / S.zoom;
-  const W = cv.clientWidth, H = cv.clientHeight, cx = W / 2 + S.panX, cy = H / 2 + 10 + S.panY;
+  const H = cv.clientHeight, cx = fit().cx + S.panX, cy = H / 2 + 10 + S.panY;
   S.panX += (x - cx) * (1 - k); S.panY += (y - cy) * (1 - k); S.zoom = z;
   if (z === 1) S.panX = S.panY = 0;
   redraw();
@@ -385,6 +498,7 @@ function zoomAt(x, y, k) {
 export async function openRad() {
   if (!started) {
     started = true; bind();
+    if (innerWidth < 760 || innerHeight < 481) S.nmm = { ct: false, mr: false, xr: false };
     CASES = await (await get('cases.json')).json();
     for (const m of ['ct', 'mr', 'xr']) S.cases[m] = CASES[m][0].id;
     await setMod('ct');
@@ -392,3 +506,30 @@ export async function openRad() {
   else redraw();
 }
 export function radLang() { if (!started || !CASES) return; caseMenu(); buildList(); card(); if (D[key()]) about(); if (S.quiz) quizStop(); redraw(); }
+
+/* a view asked for by the lectures, questions and cases: { s: study, p: plane, k: slice, w: window, e: structure, n: names, o: colours };
+   with hide the structure is shown but not named */
+let ask = 0;
+export async function radShow(v, hide = false) {
+  const n = ++ask, m = v.s.slice(0, 2), old = key();
+  if (S.quiz) quizStop();
+  if (!S.keep) S.keep = { ovm: { ...S.ovm }, nmm: { ...S.nmm }, k: old };
+  S.cases[m] = v.s.slice(3);
+  if (hide) S.quiz = { id: 0, done: false, learn: true };
+  S.mod = m; S.win.ctLast = null;
+  { const q = S.quiz; S.quiz = null; await setMod(m); if (n !== ask) return; S.quiz = q; }
+  const J = D[key()]; if (!J) return;
+  if (m === 'xr') { S.xv = v.p; for (const b of $('#radXv').children) b.classList.toggle('on', b.dataset.v === v.p); }
+  else { setPlane(v.p); if (v.k != null) J.idx[v.p] = v.k; }
+  S.win[key()] = m === 'ct' ? J_win(J, v.w || 'soft') : [128, 256];
+  S.ov = v.o != null ? !!v.o : m !== 'xr' && !v.e; $('#radOv').checked = S.ov;
+  S.nm = !!v.n; $('#radNm').checked = S.nm;
+  S.sel = hide ? 0 : v.e || 0; if (hide) S.quiz = { id: v.e || 0, done: false, learn: true };
+  S.frame = v.f || null;
+  syncWin(); card(); listSel(); redraw();
+}
+export function radReveal(v) { S.quiz = null; S.sel = v.e || 0; card(); listSel(); redraw(); }
+export function radLeave() {
+  ask++; if (S.quiz) quizStop(); if (!S.keep) return;
+  S.ovm = S.keep.ovm; S.nmm = S.keep.nmm; S.keep = null; S.ov = S.ovm[S.mod]; S.nm = S.nmm[S.mod]; $('#radOv').checked = S.ov; $('#radNm').checked = S.nm; redraw();
+}
