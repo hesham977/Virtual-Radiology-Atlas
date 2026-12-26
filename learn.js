@@ -1,5 +1,5 @@
 /* Lectures, question bank and clinical cases: every topic, question and case opens its own view in the imaging viewer. */
-import { radShow, radReveal, radLeave } from './rad.js?v=r8';
+import { radShow, radReveal, radLeave } from './rad.js?v=r9';
 const $ = (s) => document.querySelector(s);
 let X = null, mode = '', wasOpen = false, tok = 0;
 const P = { L: [0, 0], Q: ['', 0], C: [0] }, order = {}, score = [0, 0], done = new Map();
@@ -59,7 +59,7 @@ function caseStudy() {
 }
 export async function learnOpen(m) {
   if (mode === m) { learnClose(); return; }
-  if (!X) { const r = await fetch('data/learn.json?v=r8'); if (!r.ok) return; X = await r.json(); }
+  if (!X) { const r = await fetch('data/learn.json?v=r9'); if (!r.ok) return; X = await r.json(); }
   if (!mode) { wasOpen = !$('#side').classList.contains('closed'); if (innerWidth < 1500) $('#side').classList.add('closed'); }
   mode = m; document.body.classList.add('learn'); $('#learn').hidden = false;
   for (const b of document.querySelectorAll('#modTop [data-l]')) b.classList.toggle('on', b.dataset.l === m);

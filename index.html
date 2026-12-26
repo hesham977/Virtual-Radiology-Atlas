@@ -7,9 +7,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Virtual Radiology Atlas</title>
 <script src="guard.js?v=1"></script>
-<meta name="description" content="Free interactive radiology atlas for students: labelled CT, MRI and X-ray studies in axial, coronal and sagittal planes, with lectures, a question bank and clinical cases.">
+<meta name="description" content="Free interactive radiology atlas for students: labelled CT, MRI and X-ray studies in axial, coronal and sagittal planes, real X-ray films and ultrasound pictures with names, with lectures, a question bank and clinical cases.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23161719'/%3E%3Cpath d='M9 23 23 9' stroke='%23e7c98f' stroke-width='3.2' stroke-linecap='round'/%3E%3Ccircle cx='8' cy='21' r='2.6' fill='%23e7c98f'/%3E%3Ccircle cx='11' cy='24' r='2.6' fill='%23e7c98f'/%3E%3Ccircle cx='21' cy='8' r='2.6' fill='%23e7c98f'/%3E%3Ccircle cx='24' cy='11' r='2.6' fill='%23e7c98f'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=r8">
+<link rel="stylesheet" href="style.css?v=r9">
 <script>try{var th=localStorage.getItem('atlas.theme');if(th)document.documentElement.dataset.theme=th}catch(e){}</script>
 <meta name="author" content="Prof. Hesham N. Mustafa">
 <meta name="copyright" content="© 2026 Prof. Hesham N. Mustafa. Original scientific content: all rights reserved.">
@@ -41,6 +41,8 @@
     <button class="b3d sap on" role="tab" data-m="ct"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="12" cy="12" r="4.5"/><path d="M12 7.5v9"/></svg><span data-i18n="m_ct">CT</span><i>19</i></button>
     <button class="b3d ame" role="tab" data-m="mr"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M3.500 12h4.500M16 12h4.500"/></svg><span data-i18n="m_mr">MRI</span><i>23</i></button>
     <button class="b3d tea" role="tab" data-m="xr"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 6v12M8 8.500c2-1 6-1 8 0M7.500 12c2.500-1 6.500-1 9 0M8 15.500c2-1 6-1 8 0"/></svg><span data-i18n="m_xr">X-ray</span><i>14</i></button>
+    <button class="b3d tea" data-f="x"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M10 7v10M14 7v10M8.500 7.500c1.500 1.500 5.500 1.500 7 0M8.500 16.500c1.500-1.500 5.500-1.500 7 0"/></svg><span data-i18n="f_x">X-ray films</span><i>52</i></button>
+    <button class="b3d ame" data-f="u"><svg viewBox="0 0 24 24"><path d="M12 4 4 17c5 4 11 4 16 0zM9 13.500c2 1.200 4 1.200 6 0M7.500 16.500c3 1.500 6 1.500 9 0"/></svg><span data-i18n="m_us">Ultrasound</span><i>20</i></button>
     <button class="b3d emr" data-l="L"><svg viewBox="0 0 24 24"><path d="M4 5.500c3-1.300 5.500-1 8 .7 2.500-1.700 5-2 8-.7V18c-3-1.200-5.500-1-8 .7-2.500-1.700-5-1.900-8-.7zM12 6.200v12.500"/></svg><span data-i18n="lectures">Lectures</span><i>80</i></button>
     <button class="b3d eme" data-l="Q"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.2 9.3a2.9 2.9 0 1 1 4.2 2.6c-.9.5-1.4 1-1.4 2M12 17.2v.1"/></svg><span data-i18n="mode_mcq">Question bank</span><i>104</i></button>
     <button class="b3d cop" data-l="C"><svg viewBox="0 0 24 24"><path d="M6 3H4.5v5a4.5 4.5 0 0 0 9 0V3H12M9 12.500V15a5 5 0 0 0 10 0v-1.500"/><circle cx="19" cy="11" r="2.300"/></svg><span data-i18n="mode_case">Clinical cases</span><i>24</i></button>
@@ -81,7 +83,7 @@
     <p>Checked against standard reference textbooks. The four atlases (Anatomy, Histology, Embryology, Radiology) are updated continuously; our goal is a scientific accuracy of 98&nbsp;%.</p>
     <p>&copy; 2026 Prof. Hesham N. Mustafa. Interface, software and the simulated X-ray views. The underlying CT and MRI studies and their labels remain the property of their owners under the licence below.</p>
     <p data-i18n="rad_edu">For anatomy teaching only: not for diagnosis.</p>
-    <p>Imaging: <a href="https://doi.org/10.5281/zenodo.22688904" target="_blank" rel="noopener">TotalSegmentator</a> CT and MRI datasets, University Hospital Basel, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. X-ray views are computed from the CT studies. Full credits: <a href="ATTRIBUTION.md">ATTRIBUTION.md</a>.</p>
+    <p>Imaging: <a href="https://doi.org/10.5281/zenodo.22688904" target="_blank" rel="noopener">TotalSegmentator</a> CT and MRI datasets, University Hospital Basel, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. X-ray views are computed from the CT studies. Real X-ray films and ultrasound pictures: Wikimedia Commons, author and licence under each picture. Full credits: <a href="ATTRIBUTION.md">ATTRIBUTION.md</a>.</p>
     <p><b>Original scientific content: all rights reserved.</b> Free to use on this website for personal study. Any copying, re-hosting, modification, sale or AI training use needs prior written permission: <a href="mailto:hesham9770@gmail.com">hesham9770@gmail.com</a>. The program code is <a href="LICENSE">GNU AGPL 3.0</a> and third-party material keeps its own licence. See <a href="LICENSE">LICENSE</a>.</p>
   </footer>
 </aside>
@@ -100,7 +102,7 @@
 </section>
 <section id="learn" dir="ltr" lang="en" hidden></section>
 <div id="fatal" hidden></div>
-<script type="module" src="app.js?v=r8"></script>
-<script type="module" src="stats.js?v=r8"></script>
+<script type="module" src="app.js?v=r9"></script>
+<script type="module" src="stats.js?v=r9"></script>
 </body>
 </html>

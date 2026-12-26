@@ -1,0 +1,127 @@
+/* Real radiographs, contrast studies and ultrasound pictures with named points, findings and a test.
+   Texts and named points: original, written for this atlas (data-film/index.json). Pictures: open licences, credit under each one. */
+import { t, dn } from './i18n.js?v=r9';
+
+const $ = (s) => document.querySelector(s), VER = 'f1', DIR = 'data-film/';
+const esc = (x) => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const mix = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const V = { m: '', cur: -1, names: true, inv: false, test: false, z: 1, x: 0, y: 0, sc: [0, 0], ord: [], sel: -1, ask: -1, done: false };
+let D = null, root = null, raf = 0;
+const list = () => D.items.map((x, i) => i).filter(i => D.items[i].m === V.m);
+const I = () => D.items[V.cur];
+
+function build() {
+  root = document.createElement('section'); root.id = 'fv'; root.hidden = true; root.dir = 'ltr'; document.body.appendChild(root);
+  const ic = (id, d, n) => `<button id="${id}" class="icon" aria-label="${n}"><svg viewBox="0 0 24 24"><path d="${d}"/></svg></button>`;
+  root.innerHTML = `<div id="fvBar">${ic('fvAll', 'M4 5h6v6H4zM14 5h6v6h-6zM4 15h6v6H4zM14 15h6v6h-6z', 'All')}<div id="fvT"></div><button id="fvNm"></button><button id="fvIn"></button><button id="fvQz"></button><span id="fvPos"></span>${ic('fvP', 'm15 6-6 6 6 6', 'Previous')}${ic('fvN', 'm9 6 6 6-6 6', 'Next')}<button id="fvX" class="icon" aria-label="Close">×</button></div>
+    <div id="fvG"></div><div id="fvB"><div id="fvW"><img alt="" draggable="false"><svg></svg><div class="ly"></div></div><div id="fvS"></div></div>`;
+  $('#fvAll').onclick = grid; $('#fvX').onclick = filmClose; $('#fvP').onclick = () => step(-1); $('#fvN').onclick = () => step(1);
+  $('#fvNm').onclick = () => { V.names = !V.names; V.sel = -1; bar(); lay(); };
+  $('#fvIn').onclick = () => { V.inv = !V.inv; bar(); $('#fvW img').classList.toggle('inv', V.inv); };
+  $('#fvQz').onclick = () => { V.test = !V.test; V.sc = [0, 0]; V.ord = V.test ? mix(list().filter(i => D.items[i].k === 'p' || D.items[i].pts.length > 2)) : []; show(V.test ? V.ord[0] : V.cur < 0 ? list()[0] : V.cur); };
+  new ResizeObserver(() => { V.z = 1; V.x = V.y = 0; lay(); }).observe($('#fvW'));
+  const w = $('#fvW'), P = new Map(); let pd = 0;
+  const zoom = (f, cx, cy) => { const z = Math.max(1, Math.min(6, V.z * f)), q = z / V.z, r = w.getBoundingClientRect(), dx = cx - r.left - r.width / 2 - V.x, dy = cy - r.top - r.height / 2 - V.y; V.x -= dx * (q - 1); V.y -= dy * (q - 1); V.z = z; if (z === 1) V.x = V.y = 0; lay(); };
+  w.addEventListener('wheel', (e) => { e.preventDefault(); zoom(e.deltaY < 0 ? 1.18 : 1 / 1.18, e.clientX, e.clientY); }, { passive: false });
+  w.addEventListener('dblclick', () => { V.z = 1; V.x = V.y = 0; lay(); });
+  w.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; P.set(e.pointerId, [e.clientX, e.clientY]); w.setPointerCapture(e.pointerId); pd = 0; });
+  w.addEventListener('pointermove', (e) => {
+    const o = P.get(e.pointerId); if (!o) return; const n = [e.clientX, e.clientY]; P.set(e.pointerId, n);
+    if (P.size === 1) { if (V.z > 1) { V.x += n[0] - o[0]; V.y += n[1] - o[1]; lay(); } }
+    else { const [a, b] = [...P.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pd) zoom(d / pd, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); pd = d; }
+  });
+  for (const k of ['pointerup', 'pointercancel']) w.addEventListener(k, (e) => { P.delete(e.pointerId); pd = 0; });
+  document.addEventListener('keydown', (e) => {
+    if (root.hidden || e.target.matches('input,textarea,select')) return;
+    if (e.key === 'Escape') { if ($('#fvG').hidden) grid(); else filmClose(); } else if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1); else return;
+    e.stopImmediatePropagation(); e.preventDefault();
+  }, true);
+}
+const lit = () => { for (const b of document.querySelectorAll('#modTop [data-f]')) b.classList.toggle('on', isFilm() && b.dataset.f === V.m); for (const b of document.querySelectorAll('#modTop [data-m]')) b.classList.toggle('on', !isFilm() && document.querySelector(`#radMod button[data-m="${b.dataset.m}"]`).classList.contains('on')); };
+export const isFilm = () => !!root && !root.hidden;
+export async function filmOpen(m, i) {
+  if (!root) build();
+  if (isFilm() && V.m === m && !(i >= 0)) { filmClose(); return; }
+  D ||= await fetch(`${DIR}index.json?v=${VER}`).then(r => { if (!r.ok) throw new Error(`films: ${r.status}`); return r.json(); });
+  V.m = m; root.hidden = false; document.body.classList.add('film'); lit();
+  if (i >= 0) show(i); else grid();
+}
+export function filmClose() { if (!isFilm()) return; root.hidden = true; V.test = false; V.cur = -1; document.body.classList.remove('film'); lit(); }
+export function filmLang() { if (isFilm()) { if (V.cur < 0) grid(); else show(V.cur); } }
+function step(d) { if (V.cur < 0) return; const L = V.test ? V.ord : list(), k = L.indexOf(V.cur); show(L[(k + d + L.length) % L.length]); }
+function bar() {
+  const n = $('#fvNm'), q = $('#fvQz'), v = $('#fvIn'); n.textContent = t('rad_names'); q.textContent = t('rad_quiz'); v.textContent = t('f_inv');
+  n.classList.toggle('on', V.names); q.classList.toggle('on', V.test); v.classList.toggle('on', V.inv);
+  for (const s of ['#fvAll', '#fvNm', '#fvIn', '#fvPos', '#fvP', '#fvN']) $(s).hidden = V.cur < 0;
+}
+function grid() {
+  V.cur = -1; V.test = false; bar(); const L = list();
+  $('#fvT').innerHTML = `<b>${esc(t(V.m === 'x' ? 'f_x' : 'm_us'))}</b><small>${esc(t('f_sub', L.length, L.filter(i => D.items[i].k === 'p').length))}</small>`;
+  const g = $('#fvG'); g.hidden = false; $('#fvB').hidden = true; g.innerHTML = ''; let last = '', box = null;
+  for (const i of L) {
+    const x = D.items[i];
+    if (x.r !== last) { last = x.r; g.insertAdjacentHTML('beforeend', `<h3>${esc(t(x.r))}</h3>`); box = document.createElement('div'); box.className = 'fg'; g.appendChild(box); }
+    const b = document.createElement('button'); b.className = 'ft'; b.innerHTML = `<i class="${x.k}" style="background-image:url(${DIR}thumb.webp?v=${VER});background-position:-${i % 10 * 150}px -${Math.floor(i / 10) * 118}px"></i><span>${esc(x.t)}</span>`;
+    b.onclick = () => show(i); box.appendChild(b);
+  }
+  g.scrollTop = 0;
+}
+function show(i) {
+  V.cur = i; V.z = 1; V.x = V.y = 0; V.sel = V.ask = -1; V.done = false; bar(); const x = I(), dx = V.test && x.k === 'p';
+  $('#fvG').hidden = true; $('#fvB').hidden = false;
+  const L = list(); $('#fvPos').textContent = V.test ? `${V.sc[0]} / ${V.sc[1]}` : `${L.indexOf(i) + 1} / ${L.length}`;
+  $('#fvT').innerHTML = `<small>${esc(t(V.m === 'x' ? 'f_x' : 'm_us'))} › ${esc(t(x.r))}</small><b>${esc(dx ? t('p_diag') : x.t)}</b>`;
+  const im = $('#fvW img'); im.src = ''; im.src = `${DIR}img/${x.id}.webp?v=${VER}`;
+  if (V.test) quiz(x); else side(x, true);
+  lay();
+}
+function side(x, full) {
+  const S = $('#fvS');
+  S.innerHTML = `<p class="kd ${x.k}">${esc(t(x.k === 'p' ? 'p_path' : 'p_norm'))}</p><h3>${esc(x.t)}</h3><ul>${x.d.map(q => `<li>${esc(q)}</li>`).join('')}</ul>`
+    + (full ? `<div class="ch">${x.pts.map((p, k) => `<button data-k="${k}">${esc(dn(p[0]))}</button>`).join('')}</div>` : '')
+    + `<small class="cr">${esc(x.by)} · ${x.lu ? `<a href="${esc(x.lu)}" target="_blank" rel="noopener">${esc(x.lic)}</a>` : esc(x.lic)}${x.mod ? `, ${esc(t('h_adapted'))}` : ''} · <a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(t('h_source'))}</a></small>`;
+  for (const b of S.querySelectorAll('.ch button')) b.onclick = () => { const k = +b.dataset.k; V.sel = V.sel === k ? -1 : k; lay(); };
+  S.scrollTop = 0;
+}
+function quiz(x) {
+  const S = $('#fvS'); let q, a, w;
+  if (x.k === 'p') {
+    q = t('p_diag'); a = x.t; const o = D.items.filter(y => y.m === x.m && y.k === 'p' && y.t !== a && (!x.g || y.g !== x.g)), near = mix(o.filter(y => y.r === x.r)).map(y => y.t), far = mix(o.filter(y => y.r !== x.r)).map(y => y.t);
+    w = [...new Set([...near, ...far])].slice(0, 3);
+  } else {
+    const U = x.pts.map((p, k) => k).filter(k => x.pts.filter(p => p[0] === x.pts[k][0]).length === 1); V.ask = U[Math.floor(Math.random() * U.length)];
+    q = t('rad_q'); a = dn(x.pts[V.ask][0]); w = [...new Set([...mix(x.pts.map(p => dn(p[0]))), ...mix(D.items.filter(y => y.m === x.m && y.r === x.r && y !== x).flatMap(y => y.pts.map(p => dn(p[0]))))])].filter(n => n !== a).slice(0, 3);
+  }
+  S.innerHTML = `<h3>${esc(q)}</h3><div class="os"></div><small class="cr">${x.lu ? `<a href="${esc(x.lu)}" target="_blank" rel="noopener">${esc(x.lic)}</a>` : esc(x.lic)}</small>`;
+  for (const n of mix([a, ...w])) {
+    const b = document.createElement('button'); b.textContent = n; S.querySelector('.os').appendChild(b);
+    b.onclick = () => {
+      const ok = n === a; V.sc[1]++; if (ok) V.sc[0]++; V.done = true; side(x, false);
+      S.insertAdjacentHTML('afterbegin', `<p class="${ok ? 'ok' : 'no'}">${esc(ok ? t('correct') : t('qb_wrong', a))}</p>`);
+      const nx = document.createElement('button'); nx.className = 'nx'; nx.textContent = t('next'); nx.onclick = () => step(1); S.insertBefore(nx, S.children[1]);
+      $('#fvT b').textContent = x.t; $('#fvPos').textContent = `${V.sc[0]} / ${V.sc[1]}`; if (V.ask >= 0) V.sel = V.ask; lay();
+    };
+  }
+}
+const lay = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); };
+// the picture in the middle, the names in a column on each side with a line to the point
+function draw() {
+  if (!isFilm() || V.cur < 0) return;
+  const w = $('#fvW'), W = w.clientWidth, H = w.clientHeight, x = I(); if (!W || !H) return;
+  const small = W < 520, nw = small ? 84 : W < 760 ? 118 : 158, on = V.test ? V.done : V.names, k = Math.min((W - (small ? nw * 1.2 : 2 * nw + 34)) / x.w, H / x.h) * V.z, dw = x.w * k, dh = x.h * k, fx = (W - dw) / 2 + V.x, fy = (H - dh) / 2 + V.y;
+  const im = $('#fvW img'); im.style.cssText = `width:${dw}px;height:${dh}px;transform:translate(${fx}px,${fy}px)`;
+  const sv = $('#fvW svg'), ly = $('#fvW .ly'); sv.setAttribute('viewBox', `0 0 ${W} ${H}`); let s = ''; ly.innerHTML = '';
+  const A = x.pts.map((p, i) => ({ i, n: dn(p[0]), x: fx + p[1] / 1000 * dw, y: fy + p[2] / 1000 * dh })).filter(e => e.x > 2 && e.y > 2 && e.x < W - 2 && e.y < H - 2);
+  if (V.test && !V.done) { for (const e of A) if (e.i === V.ask) s += `<circle class="ask" cx="${e.x}" cy="${e.y}" r="13"/><circle class="pt on" cx="${e.x}" cy="${e.y}" r="4.5"/>`; sv.innerHTML = s; return; }
+  const B = on ? A : A.filter(e => e.i === V.sel), mid = Math.max(20, Math.min(W - 20, fx + dw / 2)), side = [[], []], use = [0, 0];
+  for (const e of B) { const b = document.createElement('button'); b.textContent = e.n; b.style.maxWidth = `${nw}px`; b.className = e.i === V.sel ? 'on' : ''; b.onclick = () => { V.sel = V.sel === e.i ? -1 : e.i; lay(); }; ly.appendChild(b); e.b = b; }
+  for (const e of B) { e.w = e.b.offsetWidth; e.h = e.b.offsetHeight + 3; let q = e.x < mid ? 0 : 1; if (use[q] + e.h > H - 8) q = 1 - q; use[q] += e.h; side[q].push(e); }
+  const col = [Math.max(nw + 3, fx - 12), Math.min(W - nw - 3, fx + dw + 12)];
+  for (const q of [0, 1]) {
+    const Z = side[q].sort((a, b) => a.y - b.y); let y = 4; for (const e of Z) { e.t = Math.max(y, e.y - e.h / 2); y = e.t + e.h; }
+    y = H - 4; for (let j = Z.length - 1; j >= 0; j--) { Z[j].t = Math.min(Z[j].t, y - Z[j].h); y = Z[j].t; }
+    for (const e of Z) { const cy = e.t + e.h / 2, X = col[q], d = q ? -1 : 1; e.b.style.left = `${q ? X : X - e.w}px`; e.b.style.top = `${e.t}px`; const c = e.i === V.sel ? ' on' : ''; s += `<path class="ln${c}" d="M${X} ${cy}L${X + d * 9} ${cy}L${e.x} ${e.y}"/><circle class="pt${c}" cx="${e.x}" cy="${e.y}" r="${c ? 4.5 : 3}"/>`; }
+  }
+  sv.innerHTML = s;
+  for (const b of document.querySelectorAll('#fvS .ch button')) b.classList.toggle('on', +b.dataset.k === V.sel);
+}
