@@ -1,6 +1,6 @@
 /* Virtual Radiology Atlas: page shell (language, theme, modality buttons) around the imaging viewer in rad.js. */
-import { LANGS, loadNames, initialLang, setLangCode, lang, applyStatic } from './i18n.js?v=r5';
-import { openRad, radLang } from './rad.js?v=r5';
+import { LANGS, loadNames, initialLang, setLangCode, lang, applyStatic } from './i18n.js?v=r6';
+import { openRad, radLang } from './rad.js?v=r6';
 const $ = (s) => document.querySelector(s);
 const FLAGS = {
   en: '<svg viewBox="0 0 60 40"><rect width="60" height="40" fill="#012169"/><path d="M0 0l60 40M60 0 0 40" stroke="#fff" stroke-width="8"/><path d="M0 0l60 40M60 0 0 40" stroke="#C8102E" stroke-width="3"/><path d="M30 0v40M0 20h60" stroke="#fff" stroke-width="12"/><path d="M30 0v40M0 20h60" stroke="#C8102E" stroke-width="7"/></svg>',
@@ -33,6 +33,7 @@ $('#themeBtn').onclick = () => {
   dispatchEvent(new Event('resize'));
 };
 $('#menuBtn').onclick = () => $('#side').classList.toggle('closed');
+new MutationObserver(() => { document.body.classList.toggle('panelClosed', $('#side').classList.contains('closed')); dispatchEvent(new Event('resize')); }).observe($('#side'), { attributes: true, attributeFilter: ['class'] });      // the picture moves to the middle when the panel is closed
 // the three large buttons drive the viewer's own modality switch, so both always agree
 const modBtn = (m) => $(`#radMod button[data-m="${m}"]`);
 $('#modTop').onclick = (e) => { const b = e.target.closest('button'); if (b) modBtn(b.dataset.m).click(); };
@@ -41,7 +42,7 @@ new MutationObserver(() => { for (const b of $('#modTop').children) b.classList.
 new ResizeObserver(() => document.documentElement.style.setProperty('--top', $('#top').offsetHeight + 'px')).observe($('#top'));
 (async () => {
   setLangCode(initialLang()); applyStatic(); buildLangMenu();
-  if (innerWidth < 760) $('#side').classList.add('closed');
-  try { await loadNames('data/names.json?v=r5'); applyStatic(); await openRad(); document.body.dataset.ready = '1'; }
+  if (innerWidth < 760 || innerHeight < 481) $('#side').classList.add('closed');
+  try { await loadNames('data/names.json?v=r6'); applyStatic(); await openRad(); document.body.dataset.ready = '1'; }
   catch (e) { const f = $('#fatal'); f.hidden = false; f.textContent = 'Could not load the imaging data. Please reload the page. ' + e.message; }
 })();

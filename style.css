@@ -550,3 +550,25 @@ button.b3d:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 @media (max-width:760px){.top3d.three button.b3d,[dir=rtl] .top3d.three button.b3d{grid-column:span 4}}
 #top .brand .logo svg{fill:none;stroke-width:2}
 #top .brand .logo svg *{fill:none}
+
+/* ---- phone layout: compact header, two rows of keys that always hold their text ---- */
+@media (max-width:760px){
+  #top{row-gap:5px;padding:6px 8px 4px} #top button.icon,#top button.pill,#top a.pill,#top #langBtn,#top .logo{height:34px} #top button.icon,#top .logo{width:34px}
+  #top .seg a.tab,#top .seg button{padding:4px 5px;font-size:12.5px} #top .tabs a.tab{min-height:28px}
+  .top3d{gap:6px 5px;margin:0 0 4px}
+  .top3d button.b3d,.top3d button.b3d:nth-child(n+4),[dir=rtl] .top3d button.b3d,[dir=rtl] .top3d button.b3d:nth-child(n+4){height:33px;min-width:0;padding:0 3px;gap:4px;font-size:10.8px;line-height:1.04;letter-spacing:0;border-radius:10px;grid-column:span 3}
+  .top3d button.b3d svg{width:17px;height:17px;padding:3px;flex:none} .top3d button.b3d span{min-width:0;overflow-wrap:break-word;hyphens:auto}
+}
+@media (max-width:380px){ .top3d button.b3d,.top3d button.b3d:nth-child(n+4),[dir=rtl] .top3d button.b3d,[dir=rtl] .top3d button.b3d:nth-child(n+4){font-size:9.9px;gap:3px;padding:0 2px} .top3d button.b3d svg{width:14px;height:14px;padding:2px} }
+@media (max-width:760px){ .top3d.three button.b3d,.top3d.three button.b3d:nth-child(n),[dir=rtl] .top3d.three button.b3d{grid-column:span 4;font-size:12.5px} #radHead{font-size:11px;letter-spacing:0} #side{max-height:calc(100% - var(--top) - 60px)} }
+
+/* phone held sideways: one line for the sites, one low line of keys, the rest of the screen for the picture */
+@media (max-height:480px) and (orientation:landscape){
+  #top{flex-wrap:wrap;gap:4px 6px;padding:4px 8px 3px} #top .brand .bt,#top .search{display:none} #top .brand{margin:0}
+  #top button.icon,#top button.pill,#top a.pill,#top #langBtn,#top .logo{height:30px} #top button.icon,#top .logo{width:30px}
+  #top .seg.tabs,#top .tabs{order:0;flex:1 1 auto;width:auto;display:flex} #top #bodySeg{order:0} #top .seg{padding:2px} #top .seg a.tab,#top .seg button{padding:3px 6px;font-size:12px;min-height:24px}
+  .top3d,.top3d.six{display:flex;flex-wrap:nowrap;gap:4px;margin:0 0 3px}
+  .top3d button.b3d,.top3d button.b3d:nth-child(n),.top3d.six button.b3d:nth-child(n),[dir=rtl] .top3d button.b3d:nth-child(n){flex:1 1 auto;height:27px;padding:0 5px;gap:3px;font-size:10.4px;border-radius:9px;white-space:nowrap} .top3d button.b3d svg{width:15px;height:15px;padding:2px}
+  #side{max-height:calc(100% - var(--top) - 12px)}
+}
+@media (max-height:480px) and (orientation:landscape){ #radView>#radSliceBox,#radSliceBox{top:calc(var(--top) + 4px);transform:none;padding:4px;gap:3px;max-height:calc(100% - var(--top) - 10px)} #radSliceBox input{height:calc(100vh - var(--top) - 106px)!important} }
