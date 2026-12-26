@@ -2,7 +2,7 @@
    Texts and named points: original, written for this atlas (data-film/index.json). Pictures: open licences, credit under each one. */
 import { t, dn } from './i18n.js?v=r9';
 
-const $ = (s) => document.querySelector(s), VER = 'f1', DIR = 'data-film/';
+const $ = (s) => document.querySelector(s), VER = 'f2', DIR = 'data-film/';
 const esc = (x) => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const mix = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const V = { m: '', cur: -1, names: true, inv: false, test: false, z: 1, x: 0, y: 0, sc: [0, 0], ord: [], sel: -1, ask: -1, done: false };
