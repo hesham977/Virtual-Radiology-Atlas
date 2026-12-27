@@ -2,10 +2,10 @@
    Data: TotalSegmentator v3.0.0 (CT and MRI datasets, CC BY 4.0), packaged by tools/build_rad.py.
    Volumes are stored vol[z][y][x]: x toward the patient's left, y toward posterior, z toward inferior,
    so every view is drawn in radiological convention (patient's right on the viewer's left, anterior on the left of sagittal views). */
-import { t, dn, latinOf } from './i18n.js?v=r12';
+import { t, dn, latinOf } from './i18n.js?v=r13';
 
 const $ = (s) => document.querySelector(s);
-const DIR = 'data-rad/', VER = 'r7';
+const DIR = 'data-rad/', VER = 'r8';
 const PLANES = { ax: 'c_tra', cor: 'c_cor', sag: 'c_sag' };
 const GROUPS = ['bone', 'cartilage', 'muscle', 'heart', 'artery', 'vein', 'resp', 'dig', 'uro', 'repro', 'endo', 'nerve', 'finding'];
 const ORIENT = { ax: ['A', 'P', 'R', 'L'], cor: ['S', 'I', 'R', 'L'], sag: ['S', 'I', 'A', 'P'], ap: ['S', 'I', 'R', 'L'], lat: ['S', 'I', 'A', 'P'] };
@@ -15,8 +15,18 @@ const D = {};                                  // loaded studies, by key 'ct_s07
 let CASES = null;                              // cases.json: { ct: [...], mr: [...], xr: [...] }
 /* names stay hidden until the pointer touches a structure; the choice of the reader is kept and is shared by the four atlases */
 const allNames = () => { try { return localStorage.getItem('atlas.names') === 'all'; } catch { return false; } }, keepNames = (on) => { try { localStorage.setItem('atlas.names', on ? 'all' : 'hover'); } catch { /* storage blocked */ } };
-const S = { mod: 'ct', ovm: { ct: true, mr: true, xr: false }, cases: {}, plane: 'ax', xv: 'ap', idx: {}, win: {}, ov: true, op: 0.45, sel: 0, zoom: 1, panX: 0, panY: 0, nm: allNames(), nmm: { ct: allNames(), mr: allNames(), xr: false }, nh: -1, pt: '', keep: null, quiz: null, score: [0, 0], filter: '' };
+const S = { mod: 'ct', ovm: { ct: true, mr: true, xr: false }, cases: {}, plane: 'ax', xv: 'ap', idx: {}, win: {}, ov: true, op: 0.45, sel: 0, zoom: 1, panX: 0, panY: 0, nm: allNames(), nmm: { ct: allNames(), mr: allNames(), xr: false }, nh: -1, pt: '', keep: null, quiz: null, score: [0, 0], filter: '', hl: null, slab: null };
 let cv, g, off, offG, view = null, started = false, raf = 0;
+
+// studies from other open collections: source, licence and what was changed
+const A = (u, x) => `<a href="${u}" target="_blank" rel="noopener">${x}</a>`, CC = (v, x) => A(`https://creativecommons.org/${v}`, x);
+const SRC = {
+  ds003563: `${A('https://doi.org/10.1038/s41597-021-00923-w', 'Human phantom MRI data set')} (Lüsebrink F, Mattern H, Yakupov R, et al. <i>Sci Data</i> 2021;8:138; OpenNeuro ds003563), ${CC('publicdomain/zero/1.0/', 'CC0')}. Healthy volunteer, 7 T. Cropped and resampled, 8 bits. Brain regions outlined with SynthSeg (Billot B, et al. 2023) and refined here; arteries traced and named here.`,
+  open_knee: `${A('https://simtk.org/projects/openknee', 'Open Knee, generation 1')} (Erdemir A, Sibole S, et al., Cleveland Clinic; images collected by B. Borotikar), ${CC('licenses/by-sa/3.0/', 'CC BY-SA 3.0')}. Right knee of a body donor, 1 T. The labels are the surface models of the project laid over the images. These adapted files carry the same licence.`,
+  bonehub: `Visible Human Project, U.S. National Library of Medicine; aligned CT by the University of Denver (Andreassen TE, et al. ${A('https://doi.org/10.1038/s41597-022-01905-2', '<i>Sci Data</i> 2023;10:34')}); bone models by ${A('https://huggingface.co/datasets/BoneHub/visible-human-3d-models', 'BoneHub')}, ${CC('licenses/by/4.0/', 'CC BY 4.0')}. Body donor. Cropped, 8 bits; the bone models were turned into labels here.`,
+  hvsmr: `${A('https://doi.org/10.1038/s41597-024-03469-9', 'HVSMR-2.0')} (Pace DF, et al., Boston Children's Hospital. <i>Sci Data</i> 2024;11:721), ${CC('licenses/by/4.0/', 'CC BY 4.0')}, patient 27, listed as normal. Cropped, 8 bits. Chambers and vessels as in the data set; the myocardium was added here.`,
+  spider: `${A('https://doi.org/10.1038/s41597-024-03090-w', 'SPIDER')} (van der Graaf JW, et al. <i>Sci Data</i> 2024;11:264), ${CC('licenses/by/4.0/', 'CC BY 4.0')}, study 190, graded without degenerative changes. 8 bits. Labels as in the data set; levels are counted from the lumbosacral disc upwards.`,
+};
 
 /* ---------------------------------------------------------------- loading */
 async function gunzip(res) {
@@ -80,17 +90,19 @@ function ptSlices(J) {
 function namesNow() {
   const { J, lab, w, h, base, sc, sr, k } = view, K = `${key()}|${S.mod === 'xr' ? S.xv : S.plane}|${k}`;
   if (S.nmc && S.nmc.K === K) return S.nmc.list;
-  const N = new Float64Array(256 * 3), list = [];
+  const N = new Float64Array(256 * 3), list = [], H = scene();
   for (let r = 0; r < h; r++) for (let c = 0, s = base + r * sr; c < w; c++, s += sc) { const l = lab[s]; if (l) { N[l * 3]++; N[l * 3 + 1] += c; N[l * 3 + 2] += r; } }
-  const best = new Map(), min = S.mod === 'xr' ? 300 : 12;
-  for (const e of J.labels) if (N[e.id * 3] >= min) best.set(e.id, { n: e.n, col: e.col, id: e.id, a: N[e.id * 3], x: N[e.id * 3 + 1] / N[e.id * 3], y: N[e.id * 3 + 2] / N[e.id * 3], d: 1e9 });
+  const best = new Map(), min = S.mod === 'xr' ? 300 : H ? 3 : 12;
+  for (const e of J.labels) if (N[e.id * 3] >= min && (!H || H.c[e.id])) best.set(e.id, { n: e.n, col: e.col, id: e.id, a: N[e.id * 3], x: N[e.id * 3 + 1] / N[e.id * 3], y: N[e.id * 3 + 2] / N[e.id * 3], d: 1e9 });
   for (let r = 0; r < h; r++) for (let c = 0, s = base + r * sr; c < w; c++, s += sc) {
     const b = lab[s] && best.get(lab[s]); if (!b) continue;
     const inn = c > 0 && c < w - 1 && r > 0 && r < h - 1 && lab[s - sc] === b.id && lab[s + sc] === b.id && lab[s - sr] === b.id && lab[s + sr] === b.id;
     const d = (c - b.x) ** 2 + (r - b.y) ** 2 + (inn ? 0 : 9); if (d < b.d) { b.d = d; b.c = c; b.r = r; }
   }
+  if (H) for (const e of best.values()) e.col = H.h[e.id];
   list.push(...best.values());
-  if (J.pts && S.plane === (J.plane || 'ax')) {
+  if (H && H.p === S.plane && H.k === k) for (const p of H.q) list.push({ n: p[0], col: '#ffffff', id: 0, a: 1e9, c: p[1], r: p[2] });
+  if (!H && J.pts && S.plane === (J.plane || 'ax')) {
     const a = NAX[S.plane], tol = J.sp[a] < 2 ? 2 : 0; let nk = -1;
     for (const [q] of ptSlices(J)) if (Math.abs(q - k) <= tol && (nk < 0 || Math.abs(q - k) < Math.abs(nk - k))) nk = q;
     for (const p of J.pts) if (p[1 + a] === nk && !list.some(e => e.id && e.n === p[0])) list.push({ n: p[0], col: '#f0cf92', id: 0, a: 1e9, c: S.plane === 'sag' ? p[2] : p[1], r: S.plane === 'ax' ? p[2] : p[3] });
@@ -143,7 +155,8 @@ function drawNames(f) {
 // hidden names: a point in every structure that has no colour; its name comes with the pointer
 const dotsNow = () => S.mod === 'xr' && !S.ov ? namesNow() : namesNow().filter(e => !e.id || !S.ov);
 function drawDots(f) {
-  dotsNow().forEach((e, k) => { const x = f.x + (e.c + 0.5) / view.w * f.dw, y = f.y + (e.r + 0.5) / view.h * f.dh, on = k === S.nh; g.beginPath(); g.arc(x, y, on ? 5.5 : 3.6, 0, 7); g.fillStyle = e.col; g.fill(); g.lineWidth = 1.5; g.strokeStyle = '#000'; g.stroke(); });
+  const H = scene();
+  dotsNow().forEach((e, k) => { const x = f.x + (e.c + 0.5) / view.w * f.dw, y = f.y + (e.r + 0.5) / view.h * f.dh, on = k === S.nh || (!e.id && H && e.n === S.pt); if (on && H && k !== S.nh) { g.font = '600 13px system-ui,sans-serif'; g.textAlign = 'left'; const s = dn(e.n), q = g.measureText(s).width; g.fillStyle = 'rgba(0,0,0,.72)'; g.fillRect(x + 9, y - 11, q + 8, 21); g.fillStyle = '#ffe9a8'; g.fillText(s, x + 13, y + 4); } g.beginPath(); g.arc(x, y, on ? 5.5 : 3.6, 0, 7); g.fillStyle = e.col; g.fill(); g.lineWidth = 1.5; g.strokeStyle = '#000'; g.stroke(); });
 }
 function dotAt(mx, my, r) { const f = fit(); let k = -1, m = r * r; dotsNow().forEach((e, i) => { const d = (f.x + (e.c + 0.5) / view.w * f.dw - mx) ** 2 + (f.y + (e.r + 0.5) / view.h * f.dh - my) ** 2; if (d < m) { m = d; k = i; } }); return k; }
 // free width beside the slice slider, and room for the names
@@ -161,10 +174,22 @@ function currentView() {
   }
   const J = D[key()]; if (!J) return null;
   const [nx, ny, nz] = J.dim, [sx, sy, sz] = J.sp, p = S.plane, k = J.idx[p];
+  if (S.slab && S.slab.s === key() && S.slab.p === p) return slab(J, p, k, S.slab.m);
   if (p === 'ax') return { J, img: J.img, lab: J.lab, w: nx, h: ny, base: k * nx * ny, sc: 1, sr: nx, pw: sx, ph: sy, n: nz, k, o: ORIENT.ax };
   if (p === 'cor') return { J, img: J.img, lab: J.lab, w: nx, h: nz, base: k * nx, sc: 1, sr: nx * ny, pw: sx, ph: sz, n: ny, k, o: ORIENT.cor };
   return { J, img: J.img, lab: J.lab, w: ny, h: nz, base: k, sc: nx, sr: nx * ny, pw: sy, ph: sz, n: nx, k, o: ORIENT.sag };
 }
+// thick slab: the brightest point of the slices k-m to k+m, with the label found there
+function slab(J, p, k, m) {
+  const [nx, ny, nz] = J.dim, [sx, sy, sz] = J.sp, C = S.slab, ax = p === 'ax', cor = p === 'cor', w = p === 'sag' ? ny : nx, h = ax ? ny : nz, n = ax ? nz : cor ? ny : nx, sc = p === 'sag' ? nx : 1, sr = ax ? nx : nx * ny, sk = ax ? nx * ny : cor ? nx : 1;
+  if (C.k !== k) {
+    C.k = k; C.img = new Uint8Array(w * h); C.lab = new Uint8Array(w * h);
+    for (let q = Math.max(0, k - m); q <= Math.min(n - 1, k + m); q++) for (let r = 0, o = 0; r < h; r++) for (let c = 0, s = q * sk + r * sr; c < w; c++, s += sc, o++) if (J.img[s] > C.img[o]) { C.img[o] = J.img[s]; C.lab[o] = J.lab[s]; }
+  }
+  return { J, img: C.img, lab: C.lab, w, h, base: 0, sc: 1, sr: w, pw: p === 'sag' ? sy : sx, ph: ax ? sy : sz, n, k, o: ORIENT[p] };
+}
+// the scene in use belongs to one study: { s: study, c: { label: [r, g, b] }, p, k, q: named points }
+const scene = () => (S.hl && S.hl.s === key() ? S.hl : null);
 function grayTable() {
   const J = D[key()], [L, W] = S.win[key()], lo = L - W / 2, G = new Uint8ClampedArray(256);
   for (let b = 0; b < 256; b++) { const v = S.mod === 'ct' ? J.lut[b] : b; G[b] = (v - lo) / W * 255; }
@@ -178,15 +203,15 @@ function paint() {
   if (off.width !== w || off.height !== h) { off.width = w; off.height = h; }
   const id = offG.createImageData(w, h), px = id.data, rgb = J.rgb;
   const q = S.quiz && !S.quiz.done ? S.quiz.id : 0, sel = q || S.sel;
-  const showAll = S.ov && !q, a = S.op, dim = sel && showAll ? 0.45 : 1;
+  const showAll = S.ov && !q, a = S.op, dim = sel && showAll ? 0.45 : 1, H = q ? null : scene();
   for (let r = 0, o = 0; r < h; r++) {
     let s = base + r * sr;
     for (let c = 0; c < w; c++, s += sc, o += 4) {
       const v = G[img[s]], l = lab[s];
       let R = v, Gc = v, B = v;
-      if (l && (l === sel || showAll)) {
-        const k = l === sel ? Math.min(0.85, a + 0.25) : a * dim, j = l * 3;
-        R = v + (rgb[j] - v) * k; Gc = v + (rgb[j + 1] - v) * k; B = v + (rgb[j + 2] - v) * k;
+      if (l && (l === sel || showAll) && (!H || H.c[l] || l === sel)) {
+        const k = l === sel ? Math.min(0.85, a + 0.25) : a * dim, j = l * 3, u = H && H.c[l];
+        if (u) { R = v + (u[0] - v) * k; Gc = v + (u[1] - v) * k; B = v + (u[2] - v) * k; } else { R = v + (rgb[j] - v) * k; Gc = v + (rgb[j + 1] - v) * k; B = v + (rgb[j + 2] - v) * k; }
         if (l === sel) {                           // outline of the selected structure
           const e = (c > 0 && lab[s - sc] !== l) || (c < w - 1 && lab[s + sc] !== l) || (r > 0 && lab[s - sr] !== l) || (r < h - 1 && lab[s + sr] !== l);
           if (e) { R = 255; Gc = 240; B = 120; }
@@ -205,11 +230,15 @@ function fit() {
   if (namesOn()) { const a = area(), n = nameW() + 10; aw = W - a.l - a.r - 2 * n; cx = a.l + n + aw / 2; }
   const s = Math.min(aw / mw, (H - 70) / mh) * S.zoom;
   const dw = mw * s, dh = mh * s;
-  return { s, cx, x: cx - dw / 2 + S.panX, y: (H - dh) / 2 + S.panY + 10, dw, dh };
+  return { s, aw, cx, x: cx - dw / 2 + S.panX, y: (H - dh) / 2 + S.panY + 10, dw, dh };
 }
 // a view may ask for a part of a tall picture: rows f[0] to f[1]
 function frame() {
   S.zoom = 1; S.panX = S.panY = 0; const f = fit(), [a, b] = S.frame, W = cv.clientWidth, H = cv.clientHeight;
+  if (S.frame.length === 4) {                      // a box: columns a to c, rows b to d
+    const [, , c, d] = S.frame; S.zoom = Math.max(1, Math.min(7, Math.min(f.aw / ((c - a) / view.w * f.dw), (H - 64) / ((d - b) / view.h * f.dh))));
+    S.panX = -((a + c) / 2 / view.w - 0.5) * f.dw * S.zoom; S.panY = -((b + d) / 2 / view.h - 0.5) * f.dh * S.zoom; return;
+  }
   S.zoom = Math.max(1, Math.min((H - 60) / ((b - a) / view.h * f.dh), (W - 16) / f.dw)); S.panY = -((a + b) / 2 / view.h - 0.5) * f.dh * S.zoom;
 }
 function draw() {
@@ -361,10 +390,11 @@ function about() {
   if (tech.length && S.mod !== 'xr') P.push(`<span dir="ltr">${esc(tech.join(', '))}</span>`);
   if (c.ped) P.push(esc(t('rad_ped_note')));
   if (m.pathology === 'no_pathology') P.push(esc(t('rad_nopath')));
-  const src = S.mod === 'mr'
+  const own = J.src && SRC[J.src], src = own || (S.mod === 'mr'
     ? '<a href="https://doi.org/10.5281/zenodo.22688334" target="_blank" rel="noopener">TotalSegmentator MRI dataset v3.0.0</a> (Wasserthal J, Akinci D\'Antonoli T, University Hospital Basel), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>; Akinci D\'Antonoli T, et al. <i>Radiology</i> 2025;314:e241613.'
-    : '<a href="https://doi.org/10.5281/zenodo.22688904" target="_blank" rel="noopener">TotalSegmentator CT dataset v3.0.0</a> (Wasserthal J, University Hospital Basel), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>; Wasserthal J, et al. <i>Radiol Artif Intell</i> 2023;5:e230024.';
-  $('#radAbout').innerHTML = `<p>${P.join('<br>')}</p><p class="hint">${esc(t('rad_lab_note'))}</p><p class="hint">${t('rad_src')} ${src} <span dir="ltr">(${esc(J.id)})</span> ${esc(t('rad_adapt_' + S.mod))}</p>`;
+    : '<a href="https://doi.org/10.5281/zenodo.22688904" target="_blank" rel="noopener">TotalSegmentator CT dataset v3.0.0</a> (Wasserthal J, University Hospital Basel), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>; Wasserthal J, et al. <i>Radiol Artif Intell</i> 2023;5:e230024.');
+  if (J.add) P.push(`<span dir="ltr">${esc(J.add)}</span>`);
+  $('#radAbout').innerHTML = `<p>${P.join('<br>')}</p>${own ? '' : `<p class="hint">${esc(t('rad_lab_note'))}</p>`}<p class="hint">${t('rad_src')} ${own ? `<span dir="ltr">${src}</span>` : `${src} <span dir="ltr">(${esc(J.id)})</span> ${esc(t('rad_adapt_' + S.mod))}`}</p>`;
 }
 
 /* ---------------------------------------------------------------- self-test */
@@ -412,7 +442,7 @@ async function setMod(m) {
   await showCase();
 }
 async function showCase() {
-  const m = S.mod, k = key();
+  const m = S.mod, k = key(); if (S.hl && S.hl.s !== k) S.hl = S.slab = null;
   let J; try { J = await load(m); } catch (e) { $('#radHead').textContent = e.message; return; }
   if (key() !== k) return;
   if (m !== 'xr') { S.plane = J.plane || 'ax'; for (const b of $('#radPlane').children) b.classList.toggle('on', b.dataset.p === S.plane); }
@@ -431,7 +461,7 @@ function caseMenu() {
 }
 function syncWin() {
   const J = D[key()]; if (!J || !S.win[key()]) return; const [L, W] = S.win[key()];
-  for (const b of $('#radWinCt').children) { const w = J.windows && J.windows[b.dataset.w]; b.classList.toggle('on', S.mod === 'ct' && !!w && w[0] === L && w[1] === W); }
+  for (const b of document.querySelectorAll('#radWinCt button')) { const w = J.windows && J.windows[b.dataset.w]; b.classList.toggle('on', S.mod === 'ct' && !!w && w[0] === L && w[1] === W); }
 }
 function bind() {
   cv = $('#radCv'); for (const q of ['wheel', 'pointerdown', 'dblclick']) cv.addEventListener(q, () => { S.frame = null; }, { passive: true, capture: true }); for (const q of ['#radCase', '#radXv', '#radPlane', '#radReset']) $(q).addEventListener(q === '#radCase' ? 'change' : 'click', () => { S.frame = null; }, true); g = cv.getContext('2d'); off = document.createElement('canvas'); offG = off.getContext('2d');
@@ -522,6 +552,8 @@ let ask = 0;
 export async function radShow(v, hide = false) {
   const n = ++ask, m = v.s.slice(0, 2), old = key();
   if (S.quiz) quizStop();
+  S.nmc = null; S.slab = v.m ? { s: v.s, p: v.p, m: v.m, k: -1 } : null;
+  S.hl = v.h ? { s: v.s, h: v.h, c: Object.fromEntries(Object.entries(v.h).map(([i, x]) => [i, [1, 3, 5].map(j => parseInt(x.slice(j, j + 2), 16))])), p: v.p, k: v.k, q: v.q || [] } : null;
   if (!S.keep) S.keep = { ovm: { ...S.ovm }, nmm: { ...S.nmm }, k: old };
   S.cases[m] = v.s.slice(3);
   if (hide) S.quiz = { id: 0, done: false, learn: true };
@@ -534,11 +566,16 @@ export async function radShow(v, hide = false) {
   S.ov = v.o != null ? !!v.o : m !== 'xr' && !v.e; $('#radOv').checked = S.ov;
   S.nm = !!v.n && allNames(); $('#radNm').checked = S.nm;
   S.sel = hide ? 0 : v.e || 0; if (hide) S.quiz = { id: v.e || 0, done: false, learn: true };
-  S.frame = v.f || null;
+  S.frame = v.b || v.f || null;
   syncWin(); card(); listSel(); redraw();
 }
+/* scenes: the study on show, and picking a structure or a named point from the list beside the picture */
+export const radStudy = () => D[key()];
+export const radNames = () => { S.nm = !S.nm; $('#radNm').checked = S.nm; keepNames(S.nm); redraw(); return S.nm; };
+export const radNamesOn = () => S.nm;
+export function radPick(id, pt) { S.sel = id === S.sel ? 0 : id || 0; S.pt = pt && S.pt !== pt ? pt : ''; card(); listSel(); redraw(); }
 export function radReveal(v) { S.quiz = null; S.sel = v.e || 0; card(); listSel(); redraw(); }
 export function radLeave() {
-  ask++; if (S.quiz) quizStop(); if (!S.keep) return;
+  ask++; if (S.quiz) quizStop(); if (S.hl || S.slab) { S.hl = S.slab = S.nmc = null; S.zoom = 1; S.panX = S.panY = 0; S.frame = null; redraw(); } if (!S.keep) return;
   S.ovm = S.keep.ovm; S.nmm = S.keep.nmm; S.keep = null; S.ov = S.ovm[S.mod]; S.nm = S.nmm[S.mod]; $('#radOv').checked = S.ov; $('#radNm').checked = S.nm; redraw();
 }

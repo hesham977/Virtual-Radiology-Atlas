@@ -1,8 +1,11 @@
 /* Lectures, question bank and clinical cases: every topic, question and case opens its own view in the imaging viewer. */
-import { radShow, radReveal, radLeave } from './rad.js?v=r12';
+import { radShow, radReveal, radLeave, radStudy, radPick, radNames, radNamesOn } from './rad.js?v=r13';
+import { solidOpen, solidClose } from './solid.js?v=r13';
+import { dn, t as tr } from './i18n.js?v=r13';
 const $ = (s) => document.querySelector(s);
 let X = null, mode = '', wasOpen = false, tok = 0;
-const P = { L: [0, 0], Q: ['', 0], C: [0] }, order = {}, score = [0, 0], done = new Map();
+let Y = null;
+const P = { L: [0, 0], Q: ['', 0], C: [0], S: [0, 0] }, order = {}, score = [0, 0], done = new Map();
 const esc = (x) => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const md = (x) => esc(x).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 const small = () => innerWidth < 761 || innerHeight < 481;
@@ -57,17 +60,44 @@ function caseStudy() {
   if (q.v) radShow(q.v);
   choices(q, 'C' + k, () => {});
 }
+// ready-made scenes: a few planes of one region with the structures in colour, a list to click and a turning solid view
+function scene() {
+  const [i, j] = P.S, q = Y[i], v = q.st[j], regs = [...new Set(Y.map(s => s.reg))]; tok++; solidClose();
+  const sel = regs.map(r => `<optgroup label="${esc(r)}">${Y.map((s, k) => (s.reg === r ? `<option value="${k}"${k === i ? ' selected' : ''}>${k + 1}. ${esc(s.t)}</option>` : '')).join('')}</optgroup>`).join('');
+  shell(`<select class="s1" aria-label="Scene">${sel}</select>`,
+    `<h3>${esc(q.t)}</h3><div class="stp">${q.st.map((s, k) => `<button data-k="${k}"${k === j ? ' class="on"' : ''}><b>${k + 1}</b>${esc(s.c)}</button>`).join('')}</div><div class="row3"><button class="sn"></button><button class="sd">3D</button></div><div class="lg"></div><ul>${q.n.map(x => `<li>${md(x)}</li>`).join('')}</ul><p class="cl"><b>Clinical.</b> ${md(q.cl)}</p>`,
+    i + 1, Y.length, (d) => { P.S = [i + d, 0]; scene(); $('#learn .lnb').scrollTop = 0; });
+  $('#learn .s1').onchange = (e) => { P.S = [+e.target.value, 0]; scene(); };
+  for (const b of document.querySelectorAll('#learn .stp button')) b.onclick = () => { P.S[1] = +b.dataset.k; const y = $('#learn .lnb').scrollTop; scene(); $('#learn .lnb').scrollTop = y; };
+  const nb = $('#learn .sn'), db = $('#learn .sd'), lg = $('#learn .lg'), lab = () => { nb.textContent = tr('rad_names'); nb.classList.toggle('on', radNamesOn()); };
+  nb.onclick = () => { radNames(); lab(); };
+  const t = tok;
+  radShow({ ...v, n: true }).then(() => {
+    if (t !== tok || mode !== 'S') return; lab(); const J = radStudy(); if (!J) return;
+    const add = (c, n, f) => { const b = document.createElement('button'); b.innerHTML = `<i style="background:${c}"></i><span></span>`; b.lastChild.textContent = dn(n); b.onclick = () => { const on = b.classList.contains('on'); for (const x of lg.children) x.classList.remove('on'); b.classList.toggle('on', !on); f(); }; lg.appendChild(b); };
+    for (const [id, c] of Object.entries(v.h)) add(c, J.byId.get(+id).n, () => radPick(+id));
+    for (const p of v.q || []) add('#fff', p[0], () => radPick(0, p[0]));
+    db.hidden = Math.max(...J.sp) > 2.5 * Math.min(...J.sp);      // thick slices give no smooth solid
+    db.onclick = () => { if (db.classList.toggle('on')) { const H = {}; for (const s of q.st) if (s.s === v.s) Object.assign(H, s.h); solidOpen(J, H, dn); } else solidClose(); };
+  });
+}
+export async function sceneHash() {
+  const h = /^#scene=(\d+)(?:\.(\d+))?$/.exec(location.hash); if (!h) return;
+  P.S = [Math.max(0, +h[1] - 1), Math.max(0, +(h[2] || 1) - 1)]; if (mode === 'S') { P.S[0] = Math.min(P.S[0], Y.length - 1); scene(); } else await learnOpen('S');
+}
+export function learnLang() { if (mode === 'S') scene(); }
 export async function learnOpen(m) {
   if (mode === m) { learnClose(); return; }
-  if (!X) { const r = await fetch('data/learn.json?v=r12'); if (!r.ok) return; X = await r.json(); }
+  if (m === 'S') { if (!Y) { const r = await fetch('data/scenes.json?v=r13'); if (!r.ok) return; Y = await r.json(); } P.S[0] = Math.min(P.S[0], Y.length - 1); if (!Y[P.S[0]].st[P.S[1]]) P.S[1] = 0; } else if (!X) { const r = await fetch('data/learn.json?v=r13'); if (!r.ok) return; X = await r.json(); }
   if (!mode) { wasOpen = !$('#side').classList.contains('closed'); if (innerWidth < 1500) $('#side').classList.add('closed'); }
+  solidClose(); if (mode === 'S') radLeave();
   mode = m; document.body.classList.add('learn'); $('#learn').hidden = false;
   for (const b of document.querySelectorAll('#modTop [data-l]')) b.classList.toggle('on', b.dataset.l === m);
-  ({ L: lecture, Q: question, C: caseStudy })[m]();
+  ({ L: lecture, Q: question, C: caseStudy, S: scene })[m]();
   $('#learn .lnb').scrollTop = 0;
 }
 export function learnClose() {
-  if (!mode) return; mode = ''; tok++;
+  if (!mode) return; mode = ''; tok++; solidClose();
   document.body.classList.remove('learn'); $('#learn').hidden = true;
   for (const b of document.querySelectorAll('#modTop [data-l]')) b.classList.remove('on');
   if (wasOpen && !small()) $('#side').classList.remove('closed');

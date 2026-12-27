@@ -3,7 +3,7 @@
 © 2026 Prof. Hesham N. Mustafa (interface, software and simulated X-ray views). Free website for anatomy teaching; not for diagnosis.
 
 ## Imaging data (CT, MRI, simulated X-ray)
-Files in `data-rad/` (about 250 MB, 42 cases; each case downloads only when chosen), prepared for the 3D Anatomy Atlas and moved here.
+Files in `data-rad/` (about 320 MB, 53 studies; each case downloads only when chosen), prepared for the 3D Anatomy Atlas and moved here.
 - **CT** cases come from the *TotalSegmentator CT dataset* **version 3.0.0** (Wasserthal J, Department of Research and Analysis, University Hospital Basel),
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), DOI https://doi.org/10.5281/zenodo.22688904.
   Reference: Wasserthal J, Breit HC, Meyer MT, et al. TotalSegmentator: robust segmentation of 104 anatomic structures in CT images. *Radiol Artif Intell.* 2023;5(5):e230024. https://doi.org/10.1148/ryai.230024
@@ -69,6 +69,23 @@ MRI weightings are judged from the listed TR/TE and the image contrast (fat, flu
 
 ## Label corrections (December 2026)
 In CT s1621 the vertebral ends of ribs 8 to 12 were renumbered; two impossible source labels were removed (prostate in the female infant s1700, gluteus maximus at the shoulder in s1278). The names of all labels, left and right sides, and the order of the ribs and vertebrae were checked in every study.
+
+## Studies and labels added in r13 (December 2026)
+| Files | Study | Source and licence | Labels |
+|---|---|---|---|
+| `mr_t17t`, `mr_tof7t` | brain, 3D T1 and time-of-flight angiography, 7 T, healthy volunteer | Lüsebrink F, Mattern H, Yakupov R, et al. *Sci Data* 2021;8:138, https://doi.org/10.1038/s41597-021-00923-w (OpenNeuro ds003563), CC0 | brain regions with SynthSeg (Billot B, et al. *Med Image Anal* 2023; Apache-2.0), brain stem, corpus callosum and fornix divided here; arteries traced and named here |
+| `mr_knsag`, `mr_kncor`, `mr_knax` | right knee of a body donor (f, 70), 1 T | Open Knee, generation 1 (Erdemir A, Sibole S, et al., Cleveland Clinic; images: B. Borotikar), https://simtk.org/projects/openknee, **CC BY-SA 3.0** | surface models of the project turned into labels; these adapted files are shared under CC BY-SA 3.0 |
+| `mr_hvsmr27` | heart, balanced SSFP, 1.5 T (17 years, listed as normal) | HVSMR-2.0, patient 27: Pace DF, et al. *Sci Data* 2024;11:721, https://doi.org/10.1038/s41597-024-03469-9, CC BY 4.0 | chambers and vessels of the data set; myocardium of the left ventricle added here |
+| `mr_spd190` | lumbar spine, T2, 1.5 T (f) | SPIDER, study 190: van der Graaf JW, et al. *Sci Data* 2024;11:264, https://doi.org/10.1038/s41597-024-03090-w, CC BY 4.0 | vertebrae, discs and canal of the data set, levels counted from L5–S1 upwards |
+| `ct_vhfoot`, `ct_vhknee` | ankle and foot, knee of the Visible Human Male | U.S. National Library of Medicine; aligned CT: Andreassen TE, et al. *Sci Data* 2023;10:34, https://doi.org/10.1038/s41597-022-01905-2, CC BY 4.0; bone models: BoneHub, https://huggingface.co/datasets/BoneHub/visible-human-3d-models, CC BY 4.0 | bone models turned into labels |
+| `ct_s0287` | left leg, CT angiography (m, 80) | TotalSegmentator CT dataset v3.0.0, CC BY 4.0 | arteries traced here |
+| `ct_s0617` | abdomen, portal venous phase (m, 57, no pathology) | TotalSegmentator CT dataset v3.0.0, CC BY 4.0 | hepatic and portal veins, coeliac trunk, splenic, superior mesenteric and renal vessels traced here; liver segments as flat planes through the hepatic veins, the umbilical fissure and the division of the portal vein (a teaching approximation of Couinaud's scheme); muscles of the abdominal wall with the TotalSegmentator abdominal muscle model (transversus abdominis: the inner layer, traced here) |
+| `ct_s0021`, `ct_s0115` | existing studies | as above | neck muscles with the TotalSegmentator head and neck models, internal jugular veins traced here; trachea and bronchi down to the lobar bronchi traced here |
+
+All volumes were cropped, some resampled, and stored in 8 bits. Every added label was looked at in slices before use; small errors at the borders are possible.
+
+## Scenes
+`data/scenes.json` (44 scenes, choice of views, colours, named points and texts) was written for this atlas (`tools/scenes.py`). The points were placed on the images by hand. All rights reserved.
 
 ## Structure names
 Translated structure names (`data/names.json`) are shared with the [3D Anatomy Atlas](https://github.com/hesham977/Anatomy-Atlas).
@@ -158,3 +175,5 @@ From [Wikimedia Commons](https://commons.wikimedia.org/). Radiographs were conve
 | Nuchal translucency, 13 weeks | Wolfgang Moroder | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) | [file](https://commons.wikimedia.org/wiki/File:Nuchal_translucency_Dr._Wolfgang_Moroder.jpg), adapted |
 | Fetal neck and oesophagus, 12 weeks | Wolfgang Moroder | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) | [file](https://commons.wikimedia.org/wiki/File:Fetal_oesophagus_at_12_weeks_ecografia_Dr._Wolfgang_Moroder.jpg), adapted |
 | Hydatidiform mole | Mme Mim | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [file](https://commons.wikimedia.org/wiki/File:Molar_pregnancy_0001.jpg) |
+
+In review: in the abdominal study `ct_s0617` the iliacus is named apart from the iliopsoas down to the level where it joins the psoas major.

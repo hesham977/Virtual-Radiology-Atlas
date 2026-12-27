@@ -1,6 +1,6 @@
 /* Real radiographs, contrast studies and ultrasound pictures with named points, findings and a test.
    Texts and named points: original, written for this atlas (data-film/index.json). Pictures: open licences, credit under each one. */
-import { t, dn } from './i18n.js?v=r12';
+import { t, dn } from './i18n.js?v=r13';
 
 const $ = (s) => document.querySelector(s), VER = 'f3', DIR = 'data-film/';
 const esc = (x) => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
