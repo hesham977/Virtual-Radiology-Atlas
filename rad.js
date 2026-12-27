@@ -2,7 +2,7 @@
    Data: TotalSegmentator v3.0.0 (CT and MRI datasets, CC BY 4.0), packaged by tools/build_rad.py.
    Volumes are stored vol[z][y][x]: x toward the patient's left, y toward posterior, z toward inferior,
    so every view is drawn in radiological convention (patient's right on the viewer's left, anterior on the left of sagittal views). */
-import { t, dn, latinOf } from './i18n.js?v=r9';
+import { t, dn, latinOf } from './i18n.js?v=r12';
 
 const $ = (s) => document.querySelector(s);
 const DIR = 'data-rad/', VER = 'r7';
@@ -13,7 +13,9 @@ const WIN_CT = ['soft', 'lung', 'bone', 'brain', 'liver'];
 
 const D = {};                                  // loaded studies, by key 'ct_s0777', 'xr_s0777'...
 let CASES = null;                              // cases.json: { ct: [...], mr: [...], xr: [...] }
-const S = { mod: 'ct', ovm: { ct: true, mr: true, xr: false }, cases: {}, plane: 'ax', xv: 'ap', idx: {}, win: {}, ov: true, op: 0.45, sel: 0, zoom: 1, panX: 0, panY: 0, nm: true, nmm: { ct: true, mr: true, xr: false }, pt: '', keep: null, quiz: null, score: [0, 0], filter: '' };
+/* names stay hidden until the pointer touches a structure; the choice of the reader is kept and is shared by the four atlases */
+const allNames = () => { try { return localStorage.getItem('atlas.names') === 'all'; } catch { return false; } }, keepNames = (on) => { try { localStorage.setItem('atlas.names', on ? 'all' : 'hover'); } catch { /* storage blocked */ } };
+const S = { mod: 'ct', ovm: { ct: true, mr: true, xr: false }, cases: {}, plane: 'ax', xv: 'ap', idx: {}, win: {}, ov: true, op: 0.45, sel: 0, zoom: 1, panX: 0, panY: 0, nm: allNames(), nmm: { ct: allNames(), mr: allNames(), xr: false }, nh: -1, pt: '', keep: null, quiz: null, score: [0, 0], filter: '' };
 let cv, g, off, offG, view = null, started = false, raf = 0;
 
 /* ---------------------------------------------------------------- loading */
@@ -138,6 +140,12 @@ function drawNames(f) {
   }
   g.textBaseline = 'alphabetic';
 }
+// hidden names: a point in every structure that has no colour; its name comes with the pointer
+const dotsNow = () => S.mod === 'xr' && !S.ov ? namesNow() : namesNow().filter(e => !e.id || !S.ov);
+function drawDots(f) {
+  dotsNow().forEach((e, k) => { const x = f.x + (e.c + 0.5) / view.w * f.dw, y = f.y + (e.r + 0.5) / view.h * f.dh, on = k === S.nh; g.beginPath(); g.arc(x, y, on ? 5.5 : 3.6, 0, 7); g.fillStyle = e.col; g.fill(); g.lineWidth = 1.5; g.strokeStyle = '#000'; g.stroke(); });
+}
+function dotAt(mx, my, r) { const f = fit(); let k = -1, m = r * r; dotsNow().forEach((e, i) => { const d = (f.x + (e.c + 0.5) / view.w * f.dw - mx) ** 2 + (f.y + (e.r + 0.5) / view.h * f.dh - my) ** 2; if (d < m) { m = d; k = i; } }); return k; }
 // free width beside the slice slider, and room for the names
 function area() {
   const W = cv.clientWidth, rail = S.mod === 'xr' ? 8 : W < 600 ? 50 : 66, rtl = document.documentElement.dir === 'rtl';
@@ -213,7 +221,7 @@ function draw() {
   const f = fit();
   g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
   g.drawImage(off, f.x, f.y, f.dw, f.dh);
-  if (namesOn()) drawNames(f);
+  if (namesOn()) drawNames(f); else if (!(S.quiz && !S.quiz.done)) drawDots(f);
   // scale bar: 5 cm
   const L = 50 * f.s, bx = W - 26 - L - (S.mod !== 'xr' && W < 760 ? area().r : 0), by = H - 26;
   g.strokeStyle = '#e4c07e'; g.lineWidth = 2; g.beginPath(); g.moveTo(bx, by - 5); g.lineTo(bx, by); g.lineTo(bx + L, by); g.lineTo(bx + L, by - 5); g.stroke();
@@ -254,8 +262,8 @@ function pickAt(mx, my) {
 function hover(e) {
   const tip = $('#radTip'), p = pickAt(e.offsetX, e.offsetY);
   if (!p || (S.quiz && !S.quiz.done)) { tip.hidden = true; return; }
-  const J = view.J, parts = [];
-  if (p.l) parts.push(`<b>${esc(dn(J.byId.get(p.l).n))}</b>`);
+  const J = view.J, parts = [], nk = namesOn() ? -1 : dotAt(e.offsetX, e.offsetY, e.pointerType === 'touch' ? 24 : 14); if (nk !== S.nh) { S.nh = nk; redraw(); }
+  if (nk >= 0) parts.push(`<b>${esc(dn(dotsNow()[nk].n))}</b>`); else if (p.l) parts.push(`<b>${esc(dn(J.byId.get(p.l).n))}</b>`);
   if (p.l2) parts.push(`<small>${esc(t('rad_behind', dn(J.byId.get(p.l2).n)))}</small>`);
   if (S.mod === 'ct') parts.push(`<small>${Math.round(J.lut[p.b])} HU</small>`);
   if (!parts.length) { tip.hidden = true; return; }
@@ -433,7 +441,7 @@ function bind() {
   $('#radXv').onclick = (e) => { const v = e.target.closest('button')?.dataset.v; if (!v) return; S.xv = v; for (const b of $('#radXv').children) b.classList.toggle('on', b.dataset.v === v); if (S.quiz) quizStop(); S.zoom = 1; S.panX = S.panY = 0; redraw(); };
   $('#radWinCt').onclick = (e) => { const w = e.target.closest('button')?.dataset.w, J = D[key()]; if (!w || !J || S.mod !== 'ct') return; S.win[key()] = J_win(J, w); S.win.ctLast = S.win[key()]; syncWin(); redraw(); };
   $('#radOv').onchange = (e) => { S.ov = S.ovm[S.mod] = e.target.checked; redraw(); };
-  $('#radNm').onchange = (e) => { S.nm = S.nmm[S.mod] = e.target.checked; redraw(); };
+  $('#radNm').onchange = (e) => { S.nm = S.nmm[S.mod] = e.target.checked; keepNames(S.nm); redraw(); };
   $('#radOp').oninput = (e) => { S.op = +e.target.value / 100; redraw(); };
   $('#radFilter').oninput = (e) => { S.filter = e.target.value; buildList(); };
   $('#radQuiz').onclick = () => { if (S.quiz) quizStop(); else { $('#radQuiz').classList.add('on'); quizStart(); } };
@@ -474,6 +482,7 @@ function bind() {
   });
   const up = (e) => {
     pts.delete(e.pointerId); if (pts.size < 2) pinch = null;
+    if (drag && moved < 5 && drag.touch && !namesOn()) hover({ offsetX: e.offsetX, offsetY: e.offsetY, pointerType: 'touch' });
     if (drag && moved < 5 && !drag.wl && !(S.quiz && !S.quiz.done)) { const p = pickAt(e.offsetX, e.offsetY); if (p) select(p.l || 0); }
     drag = null;
   };
@@ -523,7 +532,7 @@ export async function radShow(v, hide = false) {
   else { setPlane(v.p); if (v.k != null) J.idx[v.p] = v.k; }
   S.win[key()] = m === 'ct' ? J_win(J, v.w || 'soft') : [128, 256];
   S.ov = v.o != null ? !!v.o : m !== 'xr' && !v.e; $('#radOv').checked = S.ov;
-  S.nm = !!v.n; $('#radNm').checked = S.nm;
+  S.nm = !!v.n && allNames(); $('#radNm').checked = S.nm;
   S.sel = hide ? 0 : v.e || 0; if (hide) S.quiz = { id: v.e || 0, done: false, learn: true };
   S.frame = v.f || null;
   syncWin(); card(); listSel(); redraw();

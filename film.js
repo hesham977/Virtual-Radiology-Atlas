@@ -1,11 +1,13 @@
 /* Real radiographs, contrast studies and ultrasound pictures with named points, findings and a test.
    Texts and named points: original, written for this atlas (data-film/index.json). Pictures: open licences, credit under each one. */
-import { t, dn } from './i18n.js?v=r9';
+import { t, dn } from './i18n.js?v=r12';
 
-const $ = (s) => document.querySelector(s), VER = 'f2', DIR = 'data-film/';
+const $ = (s) => document.querySelector(s), VER = 'f3', DIR = 'data-film/';
 const esc = (x) => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const mix = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const V = { m: '', cur: -1, names: true, inv: false, test: false, z: 1, x: 0, y: 0, sc: [0, 0], ord: [], sel: -1, ask: -1, done: false };
+/* names stay hidden until the pointer touches a structure; the choice of the reader is kept and is shared by the four atlases */
+const allNames = () => { try { return localStorage.getItem('atlas.names') === 'all'; } catch { return false; } }, keepNames = (on) => { try { localStorage.setItem('atlas.names', on ? 'all' : 'hover'); } catch { /* storage blocked */ } };
+const V = { hv: -1, m: '', cur: -1, names: allNames(), inv: false, test: false, z: 1, x: 0, y: 0, sc: [0, 0], ord: [], sel: -1, ask: -1, done: false };
 let D = null, root = null, raf = 0;
 const list = () => D.items.map((x, i) => i).filter(i => D.items[i].m === V.m);
 const I = () => D.items[V.cur];
@@ -16,7 +18,7 @@ function build() {
   root.innerHTML = `<div id="fvBar">${ic('fvAll', 'M4 5h6v6H4zM14 5h6v6h-6zM4 15h6v6H4zM14 15h6v6h-6z', 'All')}<div id="fvT"></div><button id="fvNm"></button><button id="fvIn"></button><button id="fvQz"></button><span id="fvPos"></span>${ic('fvP', 'm15 6-6 6 6 6', 'Previous')}${ic('fvN', 'm9 6 6 6-6 6', 'Next')}<button id="fvX" class="icon" aria-label="Close">×</button></div>
     <div id="fvG"></div><div id="fvB"><div id="fvW"><img alt="" draggable="false"><svg></svg><div class="ly"></div></div><div id="fvS"></div></div>`;
   $('#fvAll').onclick = grid; $('#fvX').onclick = filmClose; $('#fvP').onclick = () => step(-1); $('#fvN').onclick = () => step(1);
-  $('#fvNm').onclick = () => { V.names = !V.names; V.sel = -1; bar(); lay(); };
+  $('#fvNm').onclick = () => { V.names = !V.names; keepNames(V.names); V.sel = -1; bar(); lay(); };
   $('#fvIn').onclick = () => { V.inv = !V.inv; bar(); $('#fvW img').classList.toggle('inv', V.inv); };
   $('#fvQz').onclick = () => { V.test = !V.test; V.sc = [0, 0]; V.ord = V.test ? mix(list().filter(i => D.items[i].k === 'p' || D.items[i].pts.length > 2)) : []; show(V.test ? V.ord[0] : V.cur < 0 ? list()[0] : V.cur); };
   new ResizeObserver(() => { V.z = 1; V.x = V.y = 0; lay(); }).observe($('#fvW'));
@@ -30,7 +32,11 @@ function build() {
     if (P.size === 1) { if (V.z > 1) { V.x += n[0] - o[0]; V.y += n[1] - o[1]; lay(); } }
     else { const [a, b] = [...P.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pd) zoom(d / pd, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); pd = d; }
   });
-  for (const k of ['pointerup', 'pointercancel']) w.addEventListener(k, (e) => { P.delete(e.pointerId); pd = 0; });
+  const near = (e, r) => { const b = w.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; let k = -1, m = r * r; for (const q of V.dots || []) { const d = (q.x - x) ** 2 + (q.y - y) ** 2; if (d < m) { m = d; k = q.i; } } return k; };
+  w.addEventListener('pointermove', (e) => { if (P.size || V.names || V.test) return; const k = near(e, 20); w.style.cursor = k >= 0 ? 'pointer' : ''; if (k !== V.hv) { V.hv = k; lay(); } });
+  w.addEventListener('pointerleave', () => { if (V.hv >= 0) { V.hv = -1; lay(); } });
+  let p0 = null; w.addEventListener('pointerdown', (e) => { p0 = [e.clientX, e.clientY]; });
+  for (const k of ['pointerup', 'pointercancel']) w.addEventListener(k, (e) => { if (k === 'pointerup' && !V.names && !V.test && p0 && Math.hypot(e.clientX - p0[0], e.clientY - p0[1]) < 6 && !e.target.closest('button')) { const n = near(e, 26); V.sel = n === V.sel ? -1 : n; V.hv = -1; lay(); } P.delete(e.pointerId); pd = 0; });
   document.addEventListener('keydown', (e) => {
     if (root.hidden || e.target.matches('input,textarea,select')) return;
     if (e.key === 'Escape') { if ($('#fvG').hidden) grid(); else filmClose(); } else if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1); else return;
@@ -46,6 +52,7 @@ export async function filmOpen(m, i) {
   V.m = m; root.hidden = false; document.body.classList.add('film'); lit();
   if (i >= 0) show(i); else grid();
 }
+export async function filmHash() { const h = /^#film=(\w+)$/.exec(location.hash); if (!h) return; D ||= await fetch(`${DIR}index.json?v=${VER}`).then(r => r.json()); const i = D.items.findIndex(x => x.id === h[1]); if (i >= 0) { if (isFilm()) { V.m = D.items[i].m; lit(); show(i); } else await filmOpen(D.items[i].m, i); } }
 export function filmClose() { if (!isFilm()) return; root.hidden = true; V.test = false; V.cur = -1; document.body.classList.remove('film'); lit(); }
 export function filmLang() { if (isFilm()) { if (V.cur < 0) grid(); else show(V.cur); } }
 function step(d) { if (V.cur < 0) return; const L = V.test ? V.ord : list(), k = L.indexOf(V.cur); show(L[(k + d + L.length) % L.length]); }
@@ -67,7 +74,7 @@ function grid() {
   g.scrollTop = 0;
 }
 function show(i) {
-  V.cur = i; V.z = 1; V.x = V.y = 0; V.sel = V.ask = -1; V.done = false; bar(); const x = I(), dx = V.test && x.k === 'p';
+  V.cur = i; V.z = 1; V.x = V.y = 0; V.sel = V.ask = V.hv = -1; V.done = false; bar(); const x = I(), dx = V.test && x.k === 'p';
   $('#fvG').hidden = true; $('#fvB').hidden = false;
   const L = list(); $('#fvPos').textContent = V.test ? `${V.sc[0]} / ${V.sc[1]}` : `${L.indexOf(i) + 1} / ${L.length}`;
   $('#fvT').innerHTML = `<small>${esc(t(V.m === 'x' ? 'f_x' : 'm_us'))} › ${esc(t(x.r))}</small><b>${esc(dx ? t('p_diag') : x.t)}</b>`;
@@ -113,9 +120,13 @@ function draw() {
   const sv = $('#fvW svg'), ly = $('#fvW .ly'); sv.setAttribute('viewBox', `0 0 ${W} ${H}`); let s = ''; ly.innerHTML = '';
   const A = x.pts.map((p, i) => ({ i, n: dn(p[0]), x: fx + p[1] / 1000 * dw, y: fy + p[2] / 1000 * dh })).filter(e => e.x > 2 && e.y > 2 && e.x < W - 2 && e.y < H - 2);
   if (V.test && !V.done) { for (const e of A) if (e.i === V.ask) s += `<circle class="ask" cx="${e.x}" cy="${e.y}" r="13"/><circle class="pt on" cx="${e.x}" cy="${e.y}" r="4.5"/>`; sv.innerHTML = s; return; }
-  const B = on ? A : A.filter(e => e.i === V.sel), mid = Math.max(20, Math.min(W - 20, fx + dw / 2)), side = [[], []], use = [0, 0];
-  for (const e of B) { const b = document.createElement('button'); b.textContent = e.n; b.style.maxWidth = `${nw}px`; b.className = e.i === V.sel ? 'on' : ''; b.onclick = () => { V.sel = V.sel === e.i ? -1 : e.i; lay(); }; ly.appendChild(b); e.b = b; }
-  for (const e of B) { e.w = e.b.offsetWidth; e.h = e.b.offsetHeight + 3; let q = e.x < mid ? 0 : 1; if (use[q] + e.h > H - 8) q = 1 - q; use[q] += e.h; side[q].push(e); }
+  V.dots = on ? [] : A; if (!on) for (const e of A) if (e.i !== V.sel && e.i !== V.hv) s += `<circle class="pt" cx="${e.x}" cy="${e.y}" r="4"/>`;
+  const ln = x.pts.map((p, i) => p[4] && (on || i === V.sel || i === V.hv) ? `<polyline class="bd" points="${p[4].map(q => `${fx + q[0] / 100 * dw},${fy + q[1] / 100 * dh}`).join(' ')}"/>` : '').join(''); s = ln + s;
+  const B = on ? A : A.filter(e => e.i === V.sel || e.i === V.hv), mid = Math.max(20, Math.min(W - 20, fx + dw / 2)), side = [[], []], use = [0, 0];
+  const tight = B.length * 27 > 2 * H; ly.classList.toggle('tight', tight);
+  for (const e of B) { const b = document.createElement('button'); b.textContent = e.n; b.style.maxWidth = `${tight && !small ? nw * 1.5 : nw}px`; b.className = e.i === V.sel ? 'on' : ''; b.onclick = () => { V.sel = V.sel === e.i ? -1 : e.i; lay(); }; ly.appendChild(b); e.b = b; }
+  if (tight) B.sort((a, b) => a.x - b.x);
+  for (const e of B) { e.w = e.b.offsetWidth; e.h = e.b.offsetHeight + (tight ? 1 : 3); let q = tight ? (B.indexOf(e) < B.length / 2 ? 0 : 1) : e.x < mid ? 0 : 1; if (use[q] + e.h > H - 8) q = 1 - q; use[q] += e.h; side[q].push(e); }
   const col = [Math.max(nw + 3, fx - 12), Math.min(W - nw - 3, fx + dw + 12)];
   for (const q of [0, 1]) {
     const Z = side[q].sort((a, b) => a.y - b.y); let y = 4; for (const e of Z) { e.t = Math.max(y, e.y - e.h / 2); y = e.t + e.h; }
@@ -124,4 +135,5 @@ function draw() {
   }
   sv.innerHTML = s;
   for (const b of document.querySelectorAll('#fvS .ch button')) b.classList.toggle('on', +b.dataset.k === V.sel);
+  const S = $('#fvS'), ch = S.querySelector('.ch'), tx = V.sel >= 0 && x.pts[V.sel]?.[3]; let ds = S.querySelector('.ds'); if (tx && ch) { if (!ds) { ds = document.createElement('p'); ds.className = 'ds'; ch.after(ds); } ds.innerHTML = `<b>${esc(dn(x.pts[V.sel][0]))}.</b> ${esc(tx)}`; } else ds?.remove();
 }
