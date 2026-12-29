@@ -14,8 +14,8 @@
 :root[data-theme=light]{
   --bg1:#d9dde3; --bg2:#f6f7f9;
   --panel:rgba(255,255,255,.86); --panel2:rgba(0,0,0,.03); --line:rgba(20,24,32,.09); --line2:rgba(20,24,32,.16);
-  --txt:#16181c; --mut:#5d6470; --faint:#8a909a;
-  --gold:#c99a4e; --gold2:#a87a32; --goldTxt:#fff;
+  --txt:#16181c; --mut:#474d58; --faint:#8a909a;
+  --gold:#7a5410; --gold2:#a87a32; --goldTxt:#fff;
   --b-top:#ffffff; --b-bot:#e9ebef; --b-edge:#b9bec7; --b-hi:rgba(255,255,255,.9); --b-txt:#1b1e24;
   --shadow:0 18px 50px rgba(30,40,60,.18);
   color-scheme:light;
@@ -639,3 +639,59 @@ body.solid #radSliceBox,body.solid #radOri,body.solid #radHead{visibility:hidden
 @media (min-width:1181px) and (max-width:1340px){ .top3d.rsix button.b3d i:not(:empty){display:inline;font-size:10.5px} }
 @media (min-width:761px) and (max-width:1180px){ .top3d.rsix button.b3d i:not(:empty){display:block;position:absolute;top:2px;inset-inline-end:6px;font-size:9.5px;line-height:1} }
 @media (max-height:480px) and (orientation:landscape){ .top3d.rsix button.b3d i:not(:empty){display:none!important} }
+
+/* three planes and volume view (planes.js) */
+#plBar{position:absolute;z-index:5;top:calc(var(--top) + 12px);inset-inline-end:14px;display:flex;gap:6px} #plBar[hidden]{display:none}
+#plBar button{display:flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:18px;font-size:13px;font-weight:600;background:rgba(24,26,30,.92);color:#eef0f3;border:1px solid rgba(255,255,255,.22);box-shadow:none}
+#plBar svg{width:17px;height:17px;fill:none;stroke:#e4c07e;stroke-width:1.9;stroke-linejoin:round} #plBar button.on{background:linear-gradient(180deg,#f7e2b4,#e4c07e 45%,#c99a4e);color:#2a1d07;border-color:#c99a4e} #plBar button.on svg{stroke:#2a1d07} #plBar button[hidden]{display:none}
+#plBox{position:absolute;inset:0;top:calc(var(--top) + 56px);inset-inline-start:calc(var(--side) + 28px);display:grid;grid-template:1fr 1fr/1fr 1fr;gap:3px;background:#2c2f35;z-index:3} #plBox[hidden]{display:none} body.panelClosed #plBox{inset-inline-start:0}
+#plBox .pp{position:relative;background:#000;overflow:hidden;min-width:0;min-height:0} #plBox canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair} #plBox [data-p=v] canvas{cursor:grab}
+#plBox .pp>b{position:absolute;left:10px;top:7px;font-size:13px;pointer-events:none;text-shadow:0 1px 3px #000;color:#e4c07e}
+#plBox .o{position:absolute;font:700 13px/16px system-ui,sans-serif;color:#e4c07e;pointer-events:none;text-shadow:0 1px 3px #000} #plBox .n{top:6px;left:50%} #plBox .s{bottom:5px;left:50%} #plBox .w{left:8px;top:50%} #plBox .e{right:8px;top:50%}
+#plBox[data-n="4"]{grid-template:1fr/1fr} #plBox[data-n="4"] .pp:not([data-p=v]){display:none}
+#plBox .vc{position:absolute;left:8px;right:8px;top:28px;display:flex;flex-direction:column;gap:5px;pointer-events:none} #plBox .r1{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:12px;color:#d5d9df}
+#plBox .vc button{pointer-events:auto;min-height:26px;padding:3px 9px;font-size:12px;border-radius:13px;background:rgba(30,33,38,.9);color:#eef0f3;border:1px solid rgba(255,255,255,.2);box-shadow:none} #plBox .vc button.on{background:#e4c07e;color:#2a1d07;border-color:#e4c07e}
+#plBox .vn{position:absolute;left:10px;bottom:6px;right:10px;font-size:11.5px;color:#c4c9d1;pointer-events:none}
+#plTip{position:absolute;z-index:6;padding:4px 9px;border-radius:8px;background:rgba(14,15,18,.94);color:#fff;font-size:13px;border:1px solid rgba(228,192,126,.5);pointer-events:none;white-space:nowrap}
+body.multi #radCv,body.multi #radOri,body.multi #radSliceBox,body.multi #radTip{visibility:hidden}
+body.film #plBar,body.film #plBox{display:none}
+body.learn #plBar{right:424px;left:auto} body.learn #plBox{right:404px;left:0} body.learn #plBar span{display:none} body.learn #plBar button{padding:0 10px}
+@media (max-width:1100px) and (min-width:761px){body.learn #plBar{right:358px} body.learn #plBox{right:340px}}
+@media (max-width:760px),(max-height:480px){#plBar{top:auto;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:auto;right:10px;direction:ltr;z-index:7} body.learn #plBar{display:none} #plBar button{padding:0;width:36px;justify-content:center} #plBar span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#plBox,body.learn #plBox{inset-inline:0;top:calc(var(--top) + 30px);bottom:calc(56px + env(safe-area-inset-bottom,0px))} #plBox .vn{display:none} #plBox:not([data-n="4"]) .r2{display:none} #plBox:not([data-n="4"]) .r1{max-height:58px;overflow:hidden}}
+@media (max-width:760px){body.learn #plBox{top:calc(var(--top) + 8px);bottom:calc(46vh + 8px)}}
+/* r15: filter of studies, real and simulated marks, search, films inside questions, goals, teaching mode */
+#radFlt{margin:0 0 7px} #radFlt button small,.fk button small,#learn .flt small{opacity:.8;font-weight:600}
+#radReal{position:absolute;z-index:4;left:50%;transform:translateX(-50%);top:calc(var(--top) + 38px);padding:5px 13px;border-radius:999px;background:#7a4a00;color:#fff;font-size:12.5px;font-weight:800;letter-spacing:.01em;pointer-events:none;white-space:nowrap}
+#radReal[hidden]{display:none} body.learn #radReal{left:calc((100% - 410px)/2)}
+.kd.p{display:inline-block;padding:2px 10px;border-radius:999px;background:#a83a3a;color:#fff;font-size:12px}
+#fvS .kd.r{background:#1f5f8a;margin-right:6px} .fk{margin:2px 0 6px;display:flex;gap:7px;flex-wrap:wrap} #fvW video{position:absolute;left:0;top:0;transform-origin:0 0} #fvW video[hidden]{display:none} .ft i.v::after{content:"";position:absolute;inset:0;margin:auto;width:34px;height:34px;border-radius:50%;background:rgba(0,0,0,.62) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 6l9 6-9 6z' fill='%23fff'/%3E%3C/svg%3E") center/24px no-repeat} .ft i{position:relative}
+#modeBtn{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:13px;white-space:nowrap} #modeBtn svg{width:19px;height:19px} #modeBtn[aria-pressed=true]{background:linear-gradient(180deg,#f7e2b4 0,#e4c07e 42%,#c99a4e 100%);color:#2a1d07}
+#find{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);display:flex;justify-content:center;align-items:flex-start;padding:7vh 12px 12px} #find[hidden]{display:none}
+#find .fb0{width:min(680px,100%);max-height:84vh;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line2);border-radius:18px;box-shadow:0 24px 70px rgba(0,0,0,.5);overflow:hidden}
+#find .fi{display:flex;gap:8px;padding:11px;border-bottom:1px solid var(--line)} #findQ{flex:1;min-width:0;padding:10px 13px;border-radius:12px;border:1px solid var(--line2);background:var(--panel2);color:var(--txt);font:inherit;font-size:16px} #findX{width:42px;height:42px;padding:0;font-size:20px}
+#findR{overflow:auto;padding:4px 13px 14px} #findR h4{margin:11px 0 4px;font-size:12.5px;color:var(--gold);text-transform:none;letter-spacing:0} #findR a{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:8px 10px;border-radius:10px;color:var(--txt);text-decoration:none;font-size:14px;line-height:1.3} #findR a b{font-weight:600} #findR a small{color:var(--mut);font-size:12px;text-align:end} #findR a:hover,#findR a:focus-visible{background:var(--panel2);outline:2px solid var(--gold);outline-offset:-2px}
+.sis{grid-column:1/-1;flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:6px;font-size:12.5px} .sis small{flex-basis:100%;color:var(--mut)} .sis a{color:var(--gold);font-weight:700} #radSel{flex-wrap:wrap} #radSel>.sis{flex:1 0 100%;flex-direction:row;gap:5px 12px} #radSel>div:not(.sis){min-width:0;flex:1 1 50%}
+#lnFilm{position:fixed;z-index:11;left:0;right:410px;top:var(--top);bottom:0;background:var(--bg1,#101114);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:8px} #lnFilm[hidden]{display:none}
+#lnFilm .fp{position:relative} #lnFilm img{width:100%;height:100%;display:block;border-radius:6px} #lnFilm small{color:var(--mut);font-size:11.5px;text-align:center;line-height:1.3} #lnFilm small a{color:var(--gold)} #lnFilm i{position:absolute;width:44px;height:44px;margin:-22px;border-radius:50%;border:3px solid #ffd45c;box-shadow:0 0 0 2px rgba(0,0,0,.55),inset 0 0 0 2px rgba(0,0,0,.35);pointer-events:none} #lnFilm i.ok{border-color:#43d98f} #lnFilm i.no{border-color:#ff7b86}
+#learn .flt{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 7px} #learn .flt button{padding:4px 10px;font-size:12px;border-radius:999px;font-weight:700} #learn .flt button.on{background:linear-gradient(180deg,#f7e2b4 0,#e4c07e 42%,#c99a4e 100%);color:#2a1d07} #learn .flt .os1{margin-left:auto}
+#learn .wh{margin:8px 0 4px;font-weight:800;font-size:13px} #learn .wn{font-size:13.2px} #learn .wn .me{color:var(--red,#ff9aa2)} [data-theme=light] #learn .wn .me{color:#a3202c} #learn .rv{margin:2px 0 8px} #learn .link{background:none;border:0;box-shadow:none;color:var(--gold);text-decoration:underline;padding:2px 4px;font:inherit;font-size:12.5px;cursor:pointer}
+#learn .pth{margin:0 0 11px;padding:8px 11px;border:1px solid var(--line2);border-radius:13px;background:var(--panel2)} #learn .pth summary{font-weight:800;cursor:pointer;color:var(--gold)} #learn .pth ol{margin:7px 0 8px;padding-left:19px} #learn .stp span{display:flex;gap:9px;align-items:center;padding:6px 10px;font-size:13px} #learn .stp span b{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:rgba(228,192,126,.25);flex:none}
+#learn .ttl{flex:1;font-size:14.5px;align-self:center} #learn .clk{align-self:center;font-weight:800;font-variant-numeric:tabular-nums;color:var(--gold)} #learn .ost{margin:0 0 7px;padding:7px 10px;border-radius:11px;border:1px solid var(--line2);border-left:5px solid #d9424f} #learn .ost.ok{border-left-color:#28a868} #learn .ost summary{cursor:pointer;font-weight:700;font-size:13.4px}
+body.teach #learn{width:470px} body.teach #radView{padding-right:0} body.teach.learn #radView,[dir=rtl] body.teach.learn #radView{padding-right:488px} body.teach.learn #radSliceBox{right:502px} body.teach #lnFilm{right:488px} body.teach #learn .lnb{font-size:17px} body.teach #learn h3{font-size:21px} body.teach #learn .opt{font-size:16.4px} body.teach #learn .wn,body.teach #learn .cl{font-size:15.8px} body.teach #radOp,body.teach #radPanel .fold,body.teach #radPanel>.hint,body.teach #stats,body.teach #learn .sc,body.teach #learn .flt.b{display:none} body.teach #radHead{font-size:15px} body.teach #fvS{font-size:16px}
+@media (max-width:1100px) and (min-width:761px){ #lnFilm{right:346px} body.teach #learn{width:380px} body.teach.learn #radView,[dir=rtl] body.teach.learn #radView{padding-right:396px} body.teach.learn #radSliceBox{right:408px} body.teach #lnFilm{right:396px} body.learn #radReal{left:calc((100% - 346px)/2)} }
+@media (max-width:1500px) and (min-width:761px){ #modeBtn span{display:none} #modeBtn{width:42px;padding:0;justify-content:center} }
+@media (max-width:760px){ #modeBtn span{display:none} #modeBtn,#findBtn{width:38px;height:38px;padding:0;justify-content:center} #find{padding:8px} #find .fb0{max-height:94vh} #radReal{font-size:10.5px;padding:3px 9px;top:calc(var(--top) + 30px)} body.learn #radReal{left:50%} }
+@media (max-width:760px) and (orientation:portrait){ #lnFilm,body.teach #lnFilm{right:0;bottom:calc(46% + 8px);padding:4px} body.teach #learn{width:auto} body.teach.learn #radView,[dir=rtl] body.teach.learn #radView{padding-right:0} body.teach.learn #radSliceBox{right:8px} body.teach #learn .lnb{font-size:15px} }
+@media (max-height:480px) and (orientation:landscape){ #lnFilm,body.teach #lnFilm{right:calc(44% + 6px);padding:3px} body.teach #learn{width:44%} }
+@media (max-width:1280px) and (min-width:761px){ #plBar span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} #plBar button{width:40px;padding:0;justify-content:center} }
+@media (max-width:560px){ body.mv-rad:not(.learn):not(.mbig) #mTools button{width:36px;height:36px;padding:0;justify-content:center;font-size:0;gap:0} [dir=rtl] body.mv-rad:not(.learn):not(.mbig) #mTools{left:10px;right:auto} body.learn #radReal{top:calc(var(--top) + 6px);font-size:10px} body.learn #radReal:not([hidden])~#radHead,body.learn:has(#radReal:not([hidden])) #radHead{visibility:hidden} #radReal{max-width:94vw;overflow:hidden;text-overflow:ellipsis} }
+#fvS .en{margin:-4px 0 6px;color:var(--mut);font-size:13px;text-align:start}
+#learn .fb .cl.y{border-left-color:#28a868;background:rgba(40,168,104,.12)}
+:root[data-theme=light] #top{--gold:#e4c07e}
+body:not([data-ui])>*{visibility:hidden;animation:ui 0s 5s forwards} @keyframes ui{to{visibility:visible}}
+[dir=rtl] body.learn #radHead{left:16px;right:auto} body.teach.learn #plBar{right:500px} body.teach.learn #plBox{right:484px}
+@media (max-width:1100px) and (min-width:761px){body.teach.learn #plBar{right:408px} body.teach.learn #plBox{right:390px}}
+@media (max-width:760px),(max-height:480px){body.teach.learn #plBox{right:0}}
+/* Arabic: the information panel is on the right, so the linked planes start at the left */
+@media (min-width:761px) and (min-height:481px){[dir=rtl] #plBox{left:0;right:calc(var(--side) + 28px)} [dir=rtl] body.panelClosed:not(.learn) #plBox{right:0}}

@@ -2,15 +2,16 @@
    Data: TotalSegmentator v3.0.0 (CT and MRI datasets, CC BY 4.0), packaged by tools/build_rad.py.
    Volumes are stored vol[z][y][x]: x toward the patient's left, y toward posterior, z toward inferior,
    so every view is drawn in radiological convention (patient's right on the viewer's left, anterior on the left of sagittal views). */
-import { t, dn, latinOf } from './i18n.js?v=r13';
+import { t, dn, latinOf } from './i18n.js?v=r15';
 
 const $ = (s) => document.querySelector(s);
-const DIR = 'data-rad/', VER = 'r8';
+const DIR = 'data-rad/', VER = 'r9';
 const PLANES = { ax: 'c_tra', cor: 'c_cor', sag: 'c_sag' };
 const GROUPS = ['bone', 'cartilage', 'muscle', 'heart', 'artery', 'vein', 'resp', 'dig', 'uro', 'repro', 'endo', 'nerve', 'finding'];
 const ORIENT = { ax: ['A', 'P', 'R', 'L'], cor: ['S', 'I', 'R', 'L'], sag: ['S', 'I', 'A', 'P'], ap: ['S', 'I', 'R', 'L'], lat: ['S', 'I', 'A', 'P'] };
 const WIN_CT = ['soft', 'lung', 'bone', 'brain', 'liver'];
 
+const LRU = [];
 const D = {};                                  // loaded studies, by key 'ct_s0777', 'xr_s0777'...
 let CASES = null;                              // cases.json: { ct: [...], mr: [...], xr: [...] }
 /* names stay hidden until the pointer touches a structure; the choice of the reader is kept and is shared by the four atlases */
@@ -35,6 +36,13 @@ async function gunzip(res) {
   return u8;
 }
 async function get(name) { const r = await fetch(`${DIR}${name}?v=${VER}`); if (!r.ok) throw new Error(`${name}: ${r.status}`); return r; }
+// the same with a percentage in the loading sign, for the large picture file
+async function getBig(name) {
+  const r = await get(name), n = +r.headers.get('content-length'), sp = $('#radBusy span'); if (!n || !r.body?.getReader) return r;
+  const rd = r.body.getReader(), P = []; let k = 0;
+  for (;;) { const { done, value } = await rd.read(); if (done) break; P.push(value); k += value.length; if (k <= n) sp.textContent = `${t('rad_loading')} ${Math.round(k / n * 100)} %`; }
+  sp.textContent = t('rad_loading'); return new Response(new Blob(P));
+}
 function setBusy(on) { $('#radBusy').hidden = !on; }
 
 const key = (m = S.mod) => `${m}_${S.cases[m]}`;
@@ -58,14 +66,16 @@ async function load(mod) {
       D[k] = prep(J);
     } else {
       const J = await (await get(`${k}.json`)).json();
-      const [img, lab] = await Promise.all([get(`${k}.img.bin.gz`).then(gunzip), get(`${k}.lab.bin.gz`).then(gunzip)]);
+      const [img, lab] = await Promise.all([getBig(`${k}.img.bin.gz`).then(gunzip), get(`${k}.lab.bin.gz`).then(gunzip)]);
       J.img = img; J.lab = lab;
       const [nx, ny, nz] = J.dim;
       J.idx = { ax: Math.round(nz * 0.45), cor: Math.round(ny * 0.45), sag: Math.round(nx / 2) };
       const pk = ptSlices(J); if (pk.length) J.idx[J.plane] = pk.reduce((a, b) => (b[1] > a[1] ? b : a))[0];      // open on the slice with most names
       D[k] = prep(J);
     }
-    if (!S.win[k]) S.win[k] = mod === 'ct' ? (S.win.ctLast || J_win(D[k], 'soft')).slice() : [128, 256];
+    if (!S.win[k]) S.win[k] = mod === 'ct' ? (D[k].win ? J_win(D[k], D[k].win) : S.win.ctLast || J_win(D[k], 'soft')).slice() : [128, 256];
+    // only the last few studies stay in memory (three on a phone, six on a computer)
+    LRU.push(k); const max = innerWidth < 761 ? 3 : 6; while (LRU.length > max) { const q = LRU.shift(); if (q !== k && q !== key()) delete D[q]; else LRU.push(q); }
     return D[k];
   } finally { setBusy(false); }
 }
@@ -167,13 +177,13 @@ function area() {
 
 /* ---------------------------------------------------------------- slices */
 // A view is a 2D window into a source array: pixel (c, r) = src[base + c*sc + r*sr]; pw, ph = pixel size in mm.
-function currentView() {
+function currentView(p = S.plane) {
   if (S.mod === 'xr') {
     const J = D[key()]; if (!J) return null; const V = J.views[S.xv];
     return { J, img: V.img, lab: V.lab, lab2: V.lab2, w: V.w, h: V.h, base: 0, sc: 1, sr: V.w, pw: V.sp[0], ph: V.sp[1], n: 1, k: 0, o: ORIENT[S.xv] };
   }
   const J = D[key()]; if (!J) return null;
-  const [nx, ny, nz] = J.dim, [sx, sy, sz] = J.sp, p = S.plane, k = J.idx[p];
+  const [nx, ny, nz] = J.dim, [sx, sy, sz] = J.sp, k = J.idx[p];
   if (S.slab && S.slab.s === key() && S.slab.p === p) return slab(J, p, k, S.slab.m);
   if (p === 'ax') return { J, img: J.img, lab: J.lab, w: nx, h: ny, base: k * nx * ny, sc: 1, sr: nx, pw: sx, ph: sy, n: nz, k, o: ORIENT.ax };
   if (p === 'cor') return { J, img: J.img, lab: J.lab, w: nx, h: nz, base: k * nx, sc: 1, sr: nx * ny, pw: sx, ph: sz, n: ny, k, o: ORIENT.cor };
@@ -196,22 +206,29 @@ function grayTable() {
   return G;
 }
 
+const multi = { on: false, fn: null };
 function paint() {
   raf = 0;
   view = currentView(); if (!view || !cv) return;
-  const { J, img, lab, w, h, base, sc, sr } = view, G = grayTable();
-  if (off.width !== w || off.height !== h) { off.width = w; off.height = h; }
-  const id = offG.createImageData(w, h), px = id.data, rgb = J.rgb;
+  if (multi.on && S.mod !== 'xr') { head(); multi.fn(); return; }
+  if (multi.fn) multi.fn(true);
+  colour(view, off, offG); draw();
+}
+// one slice in the present window with its coloured structures, drawn into a canvas of its own size
+function colour(v, cn, cg) {
+  const { J, img, lab, w, h, base, sc, sr } = v, G = grayTable();
+  if (cn.width !== w || cn.height !== h) { cn.width = w; cn.height = h; }
+  const id = cg.createImageData(w, h), px = id.data, rgb = J.rgb;
   const q = S.quiz && !S.quiz.done ? S.quiz.id : 0, sel = q || S.sel;
   const showAll = S.ov && !q, a = S.op, dim = sel && showAll ? 0.45 : 1, H = q ? null : scene();
   for (let r = 0, o = 0; r < h; r++) {
     let s = base + r * sr;
     for (let c = 0; c < w; c++, s += sc, o += 4) {
-      const v = G[img[s]], l = lab[s];
-      let R = v, Gc = v, B = v;
+      const g0 = G[img[s]], l = lab[s];
+      let R = g0, Gc = g0, B = g0;
       if (l && (l === sel || showAll) && (!H || H.c[l] || l === sel)) {
         const k = l === sel ? Math.min(0.85, a + 0.25) : a * dim, j = l * 3, u = H && H.c[l];
-        if (u) { R = v + (u[0] - v) * k; Gc = v + (u[1] - v) * k; B = v + (u[2] - v) * k; } else { R = v + (rgb[j] - v) * k; Gc = v + (rgb[j + 1] - v) * k; B = v + (rgb[j + 2] - v) * k; }
+        if (u) { R = g0 + (u[0] - g0) * k; Gc = g0 + (u[1] - g0) * k; B = g0 + (u[2] - g0) * k; } else { R = g0 + (rgb[j] - g0) * k; Gc = g0 + (rgb[j + 1] - g0) * k; B = g0 + (rgb[j + 2] - g0) * k; }
         if (l === sel) {                           // outline of the selected structure
           const e = (c > 0 && lab[s - sc] !== l) || (c < w - 1 && lab[s + sc] !== l) || (r > 0 && lab[s - sr] !== l) || (r < h - 1 && lab[s + sr] !== l);
           if (e) { R = 255; Gc = 240; B = 120; }
@@ -220,8 +237,7 @@ function paint() {
       px[o] = R; px[o + 1] = Gc; px[o + 2] = B; px[o + 3] = 255;
     }
   }
-  offG.putImageData(id, 0, 0);
-  draw();
+  cg.putImageData(id, 0, 0);
 }
 function fit() {
   const W = cv.clientWidth, H = cv.clientHeight, mw = view.w * view.pw, mh = view.h * view.ph;
@@ -252,7 +268,7 @@ function draw() {
   g.drawImage(off, f.x, f.y, f.dw, f.dh);
   if (namesOn()) drawNames(f); else if (!(S.quiz && !S.quiz.done)) drawDots(f);
   // scale bar: 5 cm
-  const L = 50 * f.s, bx = W - 26 - L - (S.mod !== 'xr' && W < 760 ? area().r : 0), by = H - 26;
+  const L = 50 * f.s, bx = W - 26 - L - (S.mod !== 'xr' && W < 760 ? area().r : 0), by = H - (W < 760 ? 66 : 26);
   g.strokeStyle = '#e4c07e'; g.lineWidth = 2; g.beginPath(); g.moveTo(bx, by - 5); g.lineTo(bx, by); g.lineTo(bx + L, by); g.lineTo(bx + L, by - 5); g.stroke();
   g.fillStyle = '#e4c07e'; g.font = '600 11px system-ui,sans-serif'; g.textAlign = 'center'; g.direction = 'ltr'; g.fillText('5 cm', bx + L / 2, by - 7);
   // orientation letters
@@ -272,6 +288,7 @@ function head() {
     p = [t(S.mod === 'ct' ? 'm_ct' : 'm_mr'), t(PLANES[S.plane]), `\u2066${view.k + 1} / ${view.n}\u2069`, `\u2066${mm} mm\u2069`];
     if (S.mod === 'ct') { const [L, W] = S.win[key()]; p.push(`\u2066W ${Math.round(W)} L ${Math.round(L)}\u2069`); }
   }
+  $('#radReal').hidden = S.mod !== 'xr'; $('#radReal').textContent = t('sim_b');
   $('#radHead').textContent = p.map(x => `\u2068${x}\u2069`).join(' · ');
   const sl = $('#radSlice');
   for (const b of $('#radPts').lastElementChild.children) b.classList.toggle('on', S.plane === (J.plane || 'ax') && +b.dataset.k === view.k);
@@ -378,10 +395,13 @@ function about() {
     if (m.magnetic_field_strength && m.magnetic_field_strength !== 'unkown') tech.push(`${(+m.magnetic_field_strength > 100 ? +m.magnetic_field_strength / 10000 : +m.magnetic_field_strength)} T`);
     if (m.repetition_time) tech.push(`TR ${(+m.repetition_time).toFixed(1)} ms`);
     if (m.echo_time) tech.push(`TE ${(+m.echo_time).toFixed(1)} ms`);
+    if (m.inversion_time) tech.push(`TI ${(+m.inversion_time).toFixed(0)} ms`);
+    if (m.manufacturer && m.manufacturer !== 'unkown') tech.push(`${m.manufacturer[0].toUpperCase()}${m.manufacturer.slice(1).toLowerCase()} ${m.scanner_model || ''}`.trim());
   } else {
     if (m.manufacturer && m.manufacturer !== 'not available') tech.push(`${m.manufacturer[0].toUpperCase()}${m.manufacturer.slice(1)} ${(m.scanner_model || '').toUpperCase()}`.trim());
     if (m.kvp && m.kvp !== 'Not available') tech.push(`${+m.kvp} kV`);
   }
+  if (J.sp) tech.push(`${J.dim.join(' × ')}`);
   if (m.slice_thickness) tech.push(`${+(+m.slice_thickness).toFixed(2)} mm`);
   P.push(`<b>${esc(caseLabel(c))}</b>`);
   if (S.mod === 'ct' && J.contrast != null) P.push(esc(t(J.contrast ? 'ct_iv' : 'ct_noiv')));
@@ -390,7 +410,8 @@ function about() {
   if (tech.length && S.mod !== 'xr') P.push(`<span dir="ltr">${esc(tech.join(', '))}</span>`);
   if (c.ped) P.push(esc(t('rad_ped_note')));
   if (m.pathology === 'no_pathology') P.push(esc(t('rad_nopath')));
-  const own = J.src && SRC[J.src], src = own || (S.mod === 'mr'
+  if (c.f) P.push(`<b class="kd p">${esc(dn(c.f))}</b>`); if (m.convolution_kernel) tech.push(m.convolution_kernel);
+  const o = J.o, own = (J.src && SRC[J.src]) || (o && `${A(o.u, esc(o.n))}${o.c ? ' (' + esc(o.c) + ')' : ''}, ${CC(o.l[1], esc(o.l[0]))}${o.id ? ', ' + esc(o.id) : ''}. ${esc(o.a)}`), src = own || (S.mod === 'mr'
     ? '<a href="https://doi.org/10.5281/zenodo.22688334" target="_blank" rel="noopener">TotalSegmentator MRI dataset v3.0.0</a> (Wasserthal J, Akinci D\'Antonoli T, University Hospital Basel), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>; Akinci D\'Antonoli T, et al. <i>Radiology</i> 2025;314:e241613.'
     : '<a href="https://doi.org/10.5281/zenodo.22688904" target="_blank" rel="noopener">TotalSegmentator CT dataset v3.0.0</a> (Wasserthal J, University Hospital Basel), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>; Wasserthal J, et al. <i>Radiol Artif Intell</i> 2023;5:e230024.');
   if (J.add) P.push(`<span dir="ltr">${esc(J.add)}</span>`);
@@ -453,11 +474,21 @@ function caseLabel(c) {
   const who = [sex, c.age != null ? (c.age < 1 ? t('rad_lt1') : t('rad_age', Math.round(c.age))) : ''].filter(Boolean).join(', ');
   return `${t('reg_' + c.reg)}${c.seq ? ' · ' + t('seq_' + c.seq) : ''} · ${who}${c.ped ? ' · ' + t('rad_child') : ''}`;
 }
+const GRP = { wb: 'wb', head: 'head', headcta: 'head', brain: 'head', braincta: 'head', neck: 'head', iam: 'head', cspine: 'spine', tspine: 'spine', lumbar: 'spine', spine: 'spine', sacrum: 'spine', chest: 'thorax', chestcta: 'thorax', heart: 'thorax', aorta: 'thorax', breast: 'thorax', trunk: 'thorax', abd: 'abd', abdpel: 'abd', abdpelcta: 'abd', abdpv: 'abd', pelvis: 'abd', biliary: 'abd', prostate: 'abd', uterus: 'abd' };
+const GO = ['wb', 'head', 'spine', 'thorax', 'abd', 'limb'];
+let flt = '';
 function caseMenu() {
-  const sel = $('#radCase'), list = CASES[S.mod] || [];
+  const sel = $('#radCase'), all = CASES[S.mod] || [], cur = S.cases[S.mod], list = all.filter(c => !flt || c.k === flt || c.id === cur);
   sel.innerHTML = '';
-  for (const c of list) { const o = document.createElement('option'); o.value = c.id; o.textContent = S.mod === 'xr' ? caseLabel(c) : `${caseLabel(c)} (${c.mb} MB)`; sel.appendChild(o); }
-  sel.value = S.cases[S.mod];
+  for (const gk of GO) {
+    const L = list.filter(c => (GRP[c.reg] || 'limb') === gk); if (!L.length) continue;
+    const og = document.createElement('optgroup'); og.label = t('grp_' + gk); sel.appendChild(og);
+    for (const c of L) { const o = document.createElement('option'); o.value = c.id; o.textContent = `${c.k === 'p' ? '● ' : ''}${caseLabel(c)}${c.f ? ' · ' + dn(c.f) : ''}${S.mod === 'xr' ? '' : ` (${c.mb} MB)`}`; og.appendChild(o); }
+  }
+  sel.value = cur;
+  const box = $('#radFlt'); box.hidden = S.mod === 'xr';
+  box.innerHTML = ['', 'n', 'p'].map(k => `<button data-k="${k}" aria-pressed="${flt === k}"${flt === k ? ' class="on"' : ''}>${esc(t('flt_' + (k || 'all')))} <small>${all.filter(c => !k || c.k === k).length}</small></button>`).join('');
+  for (const x of box.children) x.onclick = () => { flt = x.dataset.k; caseMenu(); };
 }
 function syncWin() {
   const J = D[key()]; if (!J || !S.win[key()]) return; const [L, W] = S.win[key()];
@@ -533,6 +564,15 @@ function zoomAt(x, y, k) {
   redraw();
 }
 
+/* ---------------------------------------------------------------- three planes and volume view (planes.js) */
+export const radMulti = (on, fn) => { multi.on = on; if (fn) multi.fn = fn; document.body.classList.toggle('multi', on); if (started) redraw(); };
+export const radPane = (p, cn, cg) => { const v = currentView(p); if (v) colour(v, cn, cg); return v; };
+export const radNow = () => ({ J: D[key()], key: key(), mod: S.mod, win: S.win[key()], sel: S.sel, scene: scene(), quiz: !!(S.quiz && !S.quiz.done), names: S.nm });
+export const radMove = (o) => { const J = D[key()]; if (!J || S.mod === 'xr') return; const [nx, ny, nz] = J.dim, n = { ax: nz, cor: ny, sag: nx }; for (const p in o) J.idx[p] = Math.max(0, Math.min(n[p] - 1, Math.round(o[p]))); redraw(); };
+export const radWin = (w) => { S.win[key()] = w; if (S.mod === 'ct') S.win.ctLast = w; syncWin(); redraw(); };
+export const radSelect = (id) => select(id);
+export const radPlaneSet = (p) => { S.zoom = 1; S.panX = S.panY = 0; S.frame = null; setPlane(p); redraw(); };
+
 /* ---------------------------------------------------------------- public */
 export async function openRad() {
   if (!started) {
@@ -561,8 +601,8 @@ export async function radShow(v, hide = false) {
   { const q = S.quiz; S.quiz = null; await setMod(m); if (n !== ask) return; S.quiz = q; }
   const J = D[key()]; if (!J) return;
   if (m === 'xr') { S.xv = v.p; for (const b of $('#radXv').children) b.classList.toggle('on', b.dataset.v === v.p); }
-  else { setPlane(v.p); if (v.k != null) J.idx[v.p] = v.k; }
-  S.win[key()] = m === 'ct' ? J_win(J, v.w || 'soft') : [128, 256];
+  else { setPlane(v.first ? J.plane || 'ax' : v.p); if (v.k != null) J.idx[v.p] = Math.min(v.k, J.dim[{ ax: 2, cor: 1, sag: 0 }[v.p]] - 1); }
+  S.win[key()] = m === 'ct' ? J_win(J, v.w || J.win || 'soft') : [128, 256];
   S.ov = v.o != null ? !!v.o : m !== 'xr' && !v.e; $('#radOv').checked = S.ov;
   S.nm = !!v.n && allNames(); $('#radNm').checked = S.nm;
   S.sel = hide ? 0 : v.e || 0; if (hide) S.quiz = { id: v.e || 0, done: false, learn: true };
@@ -570,6 +610,10 @@ export async function radShow(v, hide = false) {
   syncWin(); card(); listSel(); redraw();
 }
 /* scenes: the study on show, and picking a structure or a named point from the list beside the picture */
+/* a direct address: #view=ct_s0777.ax.200.12 (study, plane, slice, structure) */
+export const radLink = () => { const J = D[key()]; if (!J) return ''; const p = S.mod === 'xr' ? S.xv : S.plane; return `#view=${key()}.${p}.${S.mod === 'xr' ? 0 : J.idx[p]}${S.sel ? '.' + S.sel : ''}`; };
+export async function radGoto(v) { const e = v.e; await radShow({ ...v, o: 1 }); radLeave(); if (e) { S.sel = e; if (v.k == null && S.mod !== 'xr') select(e, true); else { card(); listSel(); redraw(); } } caseMenu(); }
+export const radCases = () => CASES;
 export const radStudy = () => D[key()];
 export const radNames = () => { S.nm = !S.nm; $('#radNm').checked = S.nm; keepNames(S.nm); redraw(); return S.nm; };
 export const radNamesOn = () => S.nm;

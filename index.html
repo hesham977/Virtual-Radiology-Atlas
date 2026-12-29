@@ -7,9 +7,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Virtual Radiology Atlas</title>
 <script src="guard.js?v=1"></script>
-<meta name="description" content="Free interactive radiology atlas for students: labelled CT, MRI and X-ray studies in axial, coronal and sagittal planes, real X-ray films and ultrasound pictures with names, with ready-made scenes, lectures, a question bank and clinical cases.">
+<meta name="description" content="Free interactive radiology atlas for students: 50 CT and 60 MRI studies with names in three linked planes and 3D, 150 real X-ray films, 130 ultrasound pictures and clips, lectures, 500 questions and 100 clinical cases.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23161719'/%3E%3Cpath d='M9 23 23 9' stroke='%23e7c98f' stroke-width='3.2' stroke-linecap='round'/%3E%3Ccircle cx='8' cy='21' r='2.6' fill='%23e7c98f'/%3E%3Ccircle cx='11' cy='24' r='2.6' fill='%23e7c98f'/%3E%3Ccircle cx='21' cy='8' r='2.6' fill='%23e7c98f'/%3E%3Ccircle cx='24' cy='11' r='2.6' fill='%23e7c98f'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=r13">
+<link rel="stylesheet" href="style.css?v=r15">
 <script>try{var th=localStorage.getItem('atlas.theme');if(th)document.documentElement.dataset.theme=th}catch(e){}</script>
 <meta name="author" content="Prof. Hesham N. Mustafa">
 <meta name="copyright" content="© 2026 Prof. Hesham N. Mustafa. Original scientific content: all rights reserved.">
@@ -17,12 +17,12 @@
 <link rel="license" href="LICENSE">
 <link rel="stylesheet" href="protect.css?v=1">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "Virtual Radiology Atlas", "url": "https://hesham977.github.io/Virtual-Radiology-Atlas/", "author": {"@type": "Person", "name": "Prof. Hesham N. Mustafa", "identifier": "https://orcid.org/0000-0003-1188-2187"}, "copyrightHolder": {"@type": "Person", "name": "Prof. Hesham N. Mustafa"}, "copyrightYear": 2026, "license": "https://hesham977.github.io/Virtual-Radiology-Atlas/LICENSE", "isAccessibleForFree": true}</script>
-<link rel="stylesheet" href="phone.css?v=r13">
+<link rel="stylesheet" href="phone.css?v=r15">
 </head>
 <body class="rad">
 <header id="top">
   <button id="menuBtn" class="icon" data-i18n-title="panel"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
-  <a class="brand" href="./" aria-label="Virtual Radiology Atlas">
+  <a class="brand" href="./">
     <span class="logo"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="12" cy="12" r="4.5"/><path d="M12 7.5v9"/></svg></span>
     <span class="bt"><b data-i18n="brand">Virtual Radiology Atlas</b><span id="sub">Prof. Hesham N. Mustafa</span></span>
   </a>
@@ -33,21 +33,23 @@
     <a class="tab" href="https://hesham977.github.io/Virtual-Embryology-Atlas/" data-i18n="embryo">Embryology</a>
     <a class="tab on" href="./" data-i18n="rad_nav">Radiology</a>
   </nav>
+  <button id="findBtn" class="icon"><svg viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/></svg></button>
+  <button id="modeBtn" class="pill"><svg viewBox="0 0 24 24"><path d="M3 9.500 12 5l9 4.500-9 4.500zM7 11.700V16c3 2.300 7 2.300 10 0v-4.300"/></svg><span></span></button>
   <button id="themeBtn" class="icon" data-i18n-title="theme"><svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg><svg class="moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
   <div class="lang">
     <button id="langBtn" class="pill" data-i18n-title="language"><span class="flag" id="langFlag"></span><svg class="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
     <ul id="langMenu" hidden></ul>
   </div>
-  <div class="top3d six rsix" id="modTop" role="tablist">
-    <button class="b3d sap on" role="tab" data-m="ct"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="12" cy="12" r="4.5"/><path d="M12 7.5v9"/></svg><span data-i18n="m_ct">CT</span><i>23</i></button>
-    <button class="b3d ame" role="tab" data-m="mr"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M3.500 12h4.500M16 12h4.500"/></svg><span data-i18n="m_mr">MRI</span><i>30</i></button>
-    <button class="b3d tea" role="tab" data-m="xr"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 6v12M8 8.500c2-1 6-1 8 0M7.500 12c2.500-1 6.500-1 9 0M8 15.500c2-1 6-1 8 0"/></svg><span data-i18n="m_xr">X-ray</span><i>14</i></button>
-    <button class="b3d tea" data-f="x"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M10 7v10M14 7v10M8.500 7.500c1.500 1.500 5.500 1.500 7 0M8.500 16.500c1.500-1.500 5.500-1.500 7 0"/></svg><span data-i18n="f_x">X-ray films</span><i>52</i></button>
-    <button class="b3d ame" data-f="u"><svg viewBox="0 0 24 24"><path d="M12 4 4 17c5 4 11 4 16 0zM9 13.500c2 1.200 4 1.200 6 0M7.500 16.500c3 1.500 6 1.500 9 0"/></svg><span data-i18n="m_us">Ultrasound</span><i>20</i></button>
+  <div class="top3d six rsix" id="modTop" role="group" aria-label="Sections">
+    <button class="b3d sap on" data-m="ct"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="12" cy="12" r="4.5"/><path d="M12 7.5v9"/></svg><span data-i18n="m_ct">CT</span><i>50</i></button>
+    <button class="b3d ame" data-m="mr"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M3.500 12h4.500M16 12h4.500"/></svg><span data-i18n="m_mr">MRI</span><i>60</i></button>
+    <button class="b3d tea" data-m="xr"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 6v12M8 8.500c2-1 6-1 8 0M7.500 12c2.500-1 6.500-1 9 0M8 15.500c2-1 6-1 8 0"/></svg><span data-i18n="m_xr">X-ray</span><i>14</i></button>
+    <button class="b3d tea" data-f="x"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M10 7v10M14 7v10M8.500 7.500c1.500 1.500 5.500 1.500 7 0M8.500 16.500c1.500-1.500 5.500-1.500 7 0"/></svg><span data-i18n="f_x">X-ray films</span><i>150</i></button>
+    <button class="b3d ame" data-f="u"><svg viewBox="0 0 24 24"><path d="M12 4 4 17c5 4 11 4 16 0zM9 13.500c2 1.200 4 1.200 6 0M7.500 16.500c3 1.500 6 1.500 9 0"/></svg><span data-i18n="m_us">Ultrasound</span><i>130</i></button>
     <button class="b3d gar" data-l="S"><svg viewBox="0 0 24 24"><rect x="3.500" y="5" width="13" height="10" rx="2"/><path d="M8 19h10.500a2 2 0 0 0 2-2V9M7.500 12.500l3-3 3 3"/></svg><span data-i18n="scenes">Scenes</span><i>44</i></button>
     <button class="b3d emr" data-l="L"><svg viewBox="0 0 24 24"><path d="M4 5.500c3-1.300 5.500-1 8 .7 2.500-1.700 5-2 8-.7V18c-3-1.200-5.500-1-8 .7-2.500-1.700-5-1.900-8-.7zM12 6.200v12.500"/></svg><span data-i18n="lectures">Lectures</span><i>80</i></button>
-    <button class="b3d eme" data-l="Q"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.2 9.3a2.9 2.9 0 1 1 4.2 2.6c-.9.5-1.4 1-1.4 2M12 17.2v.1"/></svg><span data-i18n="mode_mcq">Question bank</span><i>104</i></button>
-    <button class="b3d cop" data-l="C"><svg viewBox="0 0 24 24"><path d="M6 3H4.5v5a4.5 4.5 0 0 0 9 0V3H12M9 12.500V15a5 5 0 0 0 10 0v-1.500"/><circle cx="19" cy="11" r="2.300"/></svg><span data-i18n="mode_case">Clinical cases</span><i>24</i></button>
+    <button class="b3d eme" data-l="Q"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.2 9.3a2.9 2.9 0 1 1 4.2 2.6c-.9.5-1.4 1-1.4 2M12 17.2v.1"/></svg><span data-i18n="mode_mcq">Question bank</span><i>500</i></button>
+    <button class="b3d cop" data-l="C"><svg viewBox="0 0 24 24"><path d="M6 3H4.5v5a4.5 4.5 0 0 0 9 0V3H12M9 12.500V15a5 5 0 0 0 10 0v-1.500"/><circle cx="19" cy="11" r="2.300"/></svg><span data-i18n="mode_case">Clinical cases</span><i>100</i></button>
   </div>
 </header>
 
@@ -57,6 +59,7 @@
     <div class="seg wide" id="radMod"><button data-m="ct" class="on" data-i18n="m_ct">CT</button><button data-m="mr" data-i18n="m_mr">MRI</button><button data-m="xr" data-i18n="m_xr">X-ray</button></div>
     <p id="radSim" class="note" data-i18n="xr_note" hidden></p>
     <h4 data-i18n="rad_casesel">Case</h4>
+    <div class="chips" id="radFlt" role="group"></div>
     <select id="radCase" aria-label="Case"></select>
 
     <h3><i>1</i><span data-i18n="view_h">View</span></h3>
@@ -74,7 +77,7 @@
     <h3><i>2</i><span data-i18n="rad_structs">Structures in this study</span></h3>
     <div id="radSel" hidden></div>
     <input id="radFilter" type="search" autocomplete="off" spellcheck="false" data-i18n-ph="rad_filter">
-    <ul id="radList"></ul>
+    <ul id="radList" tabindex="0" aria-label="Structures"></ul>
 
     <details class="fold"><summary><span data-i18n="rad_case">About this study</span><svg class="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary>
       <div id="radAbout"></div></details>
@@ -85,7 +88,7 @@
     <p>Checked against standard reference textbooks. The four atlases (Anatomy, Histology, Embryology, Radiology) are updated continuously.</p>
     <p>&copy; 2026 Prof. Hesham N. Mustafa. Interface, software and the simulated X-ray views. The underlying CT and MRI studies and their labels remain the property of their owners under the licence below.</p>
     <p data-i18n="rad_edu">For anatomy teaching only: not for diagnosis.</p>
-    <p>Imaging: <a href="https://doi.org/10.5281/zenodo.22688904" target="_blank" rel="noopener">TotalSegmentator</a> CT and MRI datasets, University Hospital Basel, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>; further studies from the Visible Human Project (NLM, University of Denver, BoneHub), Open Knee, HVSMR-2.0, SPIDER and the 7 T human phantom data set, credited under each study. X-ray views are computed from the CT studies. Real X-ray films and ultrasound pictures: Wikimedia Commons, author and licence under each picture. Full credits: <a href="ATTRIBUTION.md">ATTRIBUTION.md</a>.</p>
+    <p>Imaging: <a href="https://doi.org/10.5281/zenodo.22688904" target="_blank" rel="noopener">TotalSegmentator</a> CT and MRI datasets, University Hospital Basel, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>; further studies from the Visible Human Project (NLM, University of Denver, BoneHub), Open Knee, HVSMR-2.0, SPIDER, the 7 T human phantom data set, The Cancer Imaging Archive, Spine Generic and OpenNeuro, credited under each study. X-ray views are computed from the CT studies. Real X-ray films and ultrasound: Wikimedia Commons and open access articles in PubMed Central, author and licence under each picture. Full credits: <a href="ATTRIBUTION.md">ATTRIBUTION.md</a>.</p>
     <p><b>Original scientific content: all rights reserved.</b> Free to use on this website for personal study. Any copying, re-hosting, modification, sale or AI training use needs prior written permission: <a href="mailto:hesham9770@gmail.com">hesham9770@gmail.com</a>. The program code is <a href="LICENSE">GNU AGPL 3.0</a> and third-party material keeps its own licence. See <a href="LICENSE">LICENSE</a>.</p>
   </footer>
 </aside>
@@ -95,18 +98,20 @@
   <canvas id="radSolid" aria-label="Turning solid view" hidden></canvas>
   <div id="radOri"><b></b><b></b><b></b><b></b></div>
   <div id="radHead"></div>
+  <div id="radReal" hidden></div>
   <div id="radTip" hidden></div>
   <div id="radBusy" hidden><div class="spin"></div><span data-i18n="rad_loading">Loading imaging study&hellip;</span></div>
   <div id="radSliceBox">
-    <button id="radUp" class="icon"><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button>
-    <div class="rail"><input id="radSlice" type="range" min="0" max="100" value="50"></div>
-    <button id="radDown" class="icon"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+    <button id="radUp" class="icon" aria-label="Slice up"><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button>
+    <div class="rail"><input id="radSlice" type="range" aria-label="Slice" min="0" max="100" value="50"></div>
+    <button id="radDown" class="icon" aria-label="Slice down"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
   </div>
 </section>
+<section id="lnFilm" dir="ltr" lang="en" hidden aria-label="Picture"></section>
 <section id="learn" dir="ltr" lang="en" hidden></section>
 <div id="fatal" hidden></div>
-<script type="module" src="app.js?v=r13"></script>
-<script type="module" src="stats.js?v=r13"></script>
-<script type="module" src="phone.js?v=r13"></script>
+<script type="module" src="app.js?v=r15"></script>
+<script type="module" src="stats.js?v=r15"></script>
+<script type="module" src="phone.js?v=r15"></script>
 </body>
 </html>

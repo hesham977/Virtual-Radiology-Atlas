@@ -1,12 +1,13 @@
 /* Real radiographs, contrast studies and ultrasound pictures with named points, findings and a test.
    Texts and named points: original, written for this atlas (data-film/index.json). Pictures: open licences, credit under each one. */
-import { t, dn } from './i18n.js?v=r13';
+import { t, dn, lang } from './i18n.js?v=r15';
 
-const $ = (s) => document.querySelector(s), VER = 'f3', DIR = 'data-film/';
+const $ = (s) => document.querySelector(s), VER = 'f4', DIR = 'data-film/';
 const esc = (x) => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const mix = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 /* names stay hidden until the pointer touches a structure; the choice of the reader is kept and is shared by the four atlases */
 const allNames = () => { try { return localStorage.getItem('atlas.names') === 'all'; } catch { return false; } }, keepNames = (on) => { try { localStorage.setItem('atlas.names', on ? 'all' : 'hover'); } catch { /* storage blocked */ } };
+const ti = (x) => (lang() === 'ar' && x.ar) || x.t;
 const V = { hv: -1, m: '', cur: -1, names: allNames(), inv: false, test: false, z: 1, x: 0, y: 0, sc: [0, 0], ord: [], sel: -1, ask: -1, done: false };
 let D = null, root = null, raf = 0;
 const list = () => D.items.map((x, i) => i).filter(i => D.items[i].m === V.m);
@@ -15,9 +16,10 @@ const I = () => D.items[V.cur];
 function build() {
   root = document.createElement('section'); root.id = 'fv'; root.hidden = true; root.dir = 'ltr'; document.body.appendChild(root);
   const ic = (id, d, n) => `<button id="${id}" class="icon" aria-label="${n}"><svg viewBox="0 0 24 24"><path d="${d}"/></svg></button>`;
-  root.innerHTML = `<div id="fvBar">${ic('fvAll', 'M4 5h6v6H4zM14 5h6v6h-6zM4 15h6v6H4zM14 15h6v6h-6z', 'All')}<div id="fvT"></div><button id="fvNm"></button><button id="fvIn"></button><button id="fvQz"></button><span id="fvPos"></span>${ic('fvP', 'm15 6-6 6 6 6', 'Previous')}${ic('fvN', 'm9 6 6 6-6 6', 'Next')}<button id="fvX" class="icon" aria-label="Close">×</button></div>
-    <div id="fvG"></div><div id="fvB"><div id="fvW"><img alt="" draggable="false"><svg></svg><div class="ly"></div></div><div id="fvS"></div></div>`;
+  root.innerHTML = `<div id="fvBar">${ic('fvAll', 'M4 5h6v6H4zM14 5h6v6h-6zM4 15h6v6H4zM14 15h6v6h-6z', 'All')}<div id="fvT"></div><button id="fvNm"></button><button id="fvIn"></button><button id="fvQz"></button><span id="fvPos"></span><button id="fvPl" hidden></button>${ic('fvP', 'm15 6-6 6 6 6', 'Previous')}${ic('fvN', 'm9 6 6 6-6 6', 'Next')}<button id="fvX" class="icon" aria-label="Close">×</button></div>
+    <div id="fvG"></div><div id="fvB"><div id="fvW"><img alt="" draggable="false"><video muted loop playsinline preload="metadata" hidden></video><svg></svg><div class="ly"></div></div><div id="fvS"></div></div>`;
   $('#fvAll').onclick = grid; $('#fvX').onclick = filmClose; $('#fvP').onclick = () => step(-1); $('#fvN').onclick = () => step(1);
+  $('#fvPl').onclick = () => { const v = $('#fvW video'); if (v.paused) v.play(); else v.pause(); }; for (const q of ['play', 'pause']) $('#fvW video').addEventListener(q, play0);
   $('#fvNm').onclick = () => { V.names = !V.names; keepNames(V.names); V.sel = -1; bar(); lay(); };
   $('#fvIn').onclick = () => { V.inv = !V.inv; bar(); $('#fvW img').classList.toggle('inv', V.inv); };
   $('#fvQz').onclick = () => { V.test = !V.test; V.sc = [0, 0]; V.ord = V.test ? mix(list().filter(i => D.items[i].k === 'p' || D.items[i].pts.length > 2)) : []; show(V.test ? V.ord[0] : V.cur < 0 ? list()[0] : V.cur); };
@@ -43,6 +45,8 @@ function build() {
     e.stopImmediatePropagation(); e.preventDefault();
   }, true);
 }
+function play0() { const b = $('#fvPl'); b.textContent = t($('#fvW video').paused ? 'pl_play' : 'pl_stop'); }
+export const filmLink = () => (V.cur >= 0 ? `#film=${I().id}` : '');
 const lit = () => { for (const b of document.querySelectorAll('#modTop [data-f]')) b.classList.toggle('on', isFilm() && b.dataset.f === V.m); for (const b of document.querySelectorAll('#modTop [data-m]')) b.classList.toggle('on', !isFilm() && document.querySelector(`#radMod button[data-m="${b.dataset.m}"]`).classList.contains('on')); };
 export const isFilm = () => !!root && !root.hidden;
 export async function filmOpen(m, i) {
@@ -53,7 +57,7 @@ export async function filmOpen(m, i) {
   if (i >= 0) show(i); else grid();
 }
 export async function filmHash() { const h = /^#film=(\w+)$/.exec(location.hash); if (!h) return; D ||= await fetch(`${DIR}index.json?v=${VER}`).then(r => r.json()); const i = D.items.findIndex(x => x.id === h[1]); if (i >= 0) { if (isFilm()) { V.m = D.items[i].m; lit(); show(i); } else await filmOpen(D.items[i].m, i); } }
-export function filmClose() { if (!isFilm()) return; root.hidden = true; V.test = false; V.cur = -1; document.body.classList.remove('film'); lit(); }
+export function filmClose() { if (!isFilm()) return; root.hidden = true; V.test = false; V.cur = -1; $('#fvW video').pause(); document.body.classList.remove('film'); lit(); }
 export function filmLang() { if (isFilm()) { if (V.cur < 0) grid(); else show(V.cur); } }
 function step(d) { if (V.cur < 0) return; const L = V.test ? V.ord : list(), k = L.indexOf(V.cur); show(L[(k + d + L.length) % L.length]); }
 function bar() {
@@ -62,13 +66,13 @@ function bar() {
   for (const s of ['#fvAll', '#fvNm', '#fvIn', '#fvPos', '#fvP', '#fvN']) $(s).hidden = V.cur < 0;
 }
 function grid() {
-  V.cur = -1; V.test = false; bar(); const L = list();
-  $('#fvT').innerHTML = `<b>${esc(t(V.m === 'x' ? 'f_x' : 'm_us'))}</b><small>${esc(t('f_sub', L.length, L.filter(i => D.items[i].k === 'p').length))}</small>`;
-  const g = $('#fvG'); g.hidden = false; $('#fvB').hidden = true; g.innerHTML = ''; let last = '', box = null;
+  V.cur = -1; V.test = false; $('#fvW video').pause(); $('#fvPl').hidden = true; bar(); const L = list().filter(i => !V.k || (V.k === 'v' ? D.items[i].v : D.items[i].k === V.k)), all = list();
+  $('#fvT').innerHTML = `<b>${esc(t(V.m === 'x' ? 'f_x' : 'm_us'))}</b><small>${esc(t('f_sub', all.length, all.filter(i => D.items[i].k === 'p').length))}</small>`;
+  const g = $('#fvG'); g.hidden = false; $('#fvB').hidden = true; g.innerHTML = `<div class="chips fk" role="group">${['', 'n', 'p', ...(V.m === 'u' ? ['v'] : [])].map(k => `<button data-k="${k}" aria-pressed="${(V.k || '') === k}"${(V.k || '') === k ? ' class="on"' : ''}>${esc(k === 'v' ? 'Cine' : t('flt_' + (k || 'all')))} <small>${all.filter(i => !k || (k === 'v' ? D.items[i].v : D.items[i].k === k)).length}</small></button>`).join('')}</div>`; for (const b of g.querySelectorAll('.fk button')) b.onclick = () => { V.k = b.dataset.k; grid(); }; let last = '', box = null;
   for (const i of L) {
     const x = D.items[i];
     if (x.r !== last) { last = x.r; g.insertAdjacentHTML('beforeend', `<h3>${esc(t(x.r))}</h3>`); box = document.createElement('div'); box.className = 'fg'; g.appendChild(box); }
-    const b = document.createElement('button'); b.className = 'ft'; b.innerHTML = `<i class="${x.k}" style="background-image:url(${DIR}thumb.webp?v=${VER});background-position:-${i % 10 * 150}px -${Math.floor(i / 10) * 118}px"></i><span>${esc(x.t)}</span>`;
+    const b = document.createElement('button'); b.className = 'ft'; b.innerHTML = `<i class="${x.k}${x.v ? ' v' : ''}" style="background-image:url(${DIR}thumb.webp?v=${VER});background-position:-${i % 10 * 150}px -${Math.floor(i / 10) * 118}px"></i><span>${esc(ti(x))}</span>`;
     b.onclick = () => show(i); box.appendChild(b);
   }
   g.scrollTop = 0;
@@ -77,23 +81,25 @@ function show(i) {
   V.cur = i; V.z = 1; V.x = V.y = 0; V.sel = V.ask = V.hv = -1; V.done = false; bar(); const x = I(), dx = V.test && x.k === 'p';
   $('#fvG').hidden = true; $('#fvB').hidden = false;
   const L = list(); $('#fvPos').textContent = V.test ? `${V.sc[0]} / ${V.sc[1]}` : `${L.indexOf(i) + 1} / ${L.length}`;
-  $('#fvT').innerHTML = `<small>${esc(t(V.m === 'x' ? 'f_x' : 'm_us'))} › ${esc(t(x.r))}</small><b>${esc(dx ? t('p_diag') : x.t)}</b>`;
+  $('#fvT').innerHTML = `<small>${esc(t(V.m === 'x' ? 'f_x' : 'm_us'))} › ${esc(t(x.r))}</small><b>${esc(dx ? t('p_diag') : ti(x))}</b>`;
   const im = $('#fvW img'); im.src = ''; im.src = `${DIR}img/${x.id}.webp?v=${VER}`;
+  im.alt = dx ? '' : ti(x); const vd = $('#fvW video'); vd.pause(); vd.hidden = !x.v; im.hidden = !!x.v; if (x.v) { vd.poster = im.src; vd.src = `${DIR}img/${x.id}.mp4?v=${VER}`; vd.setAttribute('aria-label', ti(x)); if (!matchMedia('(prefers-reduced-motion:reduce)').matches) vd.play().catch(() => {}); } else vd.removeAttribute('src');
+  $('#fvPl').hidden = !x.v; play0();
   if (V.test) quiz(x); else side(x, true);
   lay();
 }
 function side(x, full) {
   const S = $('#fvS');
-  S.innerHTML = `<p class="kd ${x.k}">${esc(t(x.k === 'p' ? 'p_path' : 'p_norm'))}</p><h3>${esc(x.t)}</h3><ul>${x.d.map(q => `<li>${esc(q)}</li>`).join('')}</ul>`
+  S.innerHTML = `<p class="kd r">${esc(t(x.v ? 'real_v' : x.m === 'x' ? 'real_x' : 'real_u'))}</p><p class="kd ${x.k}">${esc(t(x.k === 'p' ? 'p_path' : 'p_norm'))}</p><h3>${esc(ti(x))}</h3>${ti(x) === x.t ? '' : `<p class="en" dir="ltr" lang="en">${esc(x.t)}</p>`}<ul>${x.d.map(q => `<li>${esc(q)}</li>`).join('')}</ul>`
     + (full ? `<div class="ch">${x.pts.map((p, k) => `<button data-k="${k}">${esc(dn(p[0]))}</button>`).join('')}</div>` : '')
-    + `<small class="cr">${esc(x.by)} · ${x.lu ? `<a href="${esc(x.lu)}" target="_blank" rel="noopener">${esc(x.lic)}</a>` : esc(x.lic)}${x.mod ? `, ${esc(t('h_adapted'))}` : ''} · <a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(t('h_source'))}</a></small>`;
+    + `<small class="cr">${esc(x.by)} · ${x.lu ? `<a href="${esc(x.lu)}" target="_blank" rel="noopener">${esc(x.lic)}</a>` : esc(x.lic)}${x.mod ? `, ${esc(t('h_adapted'))}` : ''} · <a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(t('h_source'))}</a>${/pmc\.ncbi/.test(x.link) ? `<br>${esc(t('f_orig'))}: <a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.link.split('/').at(-2))}</a>` : ''}<br>${x.w} × ${x.h} px</small>`;
   for (const b of S.querySelectorAll('.ch button')) b.onclick = () => { const k = +b.dataset.k; V.sel = V.sel === k ? -1 : k; lay(); };
   S.scrollTop = 0;
 }
 function quiz(x) {
   const S = $('#fvS'); let q, a, w;
   if (x.k === 'p') {
-    q = t('p_diag'); a = x.t; const o = D.items.filter(y => y.m === x.m && y.k === 'p' && y.t !== a && (!x.g || y.g !== x.g)), near = mix(o.filter(y => y.r === x.r)).map(y => y.t), far = mix(o.filter(y => y.r !== x.r)).map(y => y.t);
+    q = t('p_diag'); a = ti(x); const o = D.items.filter(y => y.m === x.m && y.k === 'p' && ti(y) !== a && (!x.g || y.g !== x.g)), near = mix(o.filter(y => y.r === x.r)).map(y => ti(y)), far = mix(o.filter(y => y.r !== x.r)).map(y => ti(y));
     w = [...new Set([...near, ...far])].slice(0, 3);
   } else {
     const U = x.pts.map((p, k) => k).filter(k => x.pts.filter(p => p[0] === x.pts[k][0]).length === 1); V.ask = U[Math.floor(Math.random() * U.length)];
@@ -106,7 +112,7 @@ function quiz(x) {
       const ok = n === a; V.sc[1]++; if (ok) V.sc[0]++; V.done = true; side(x, false);
       S.insertAdjacentHTML('afterbegin', `<p class="${ok ? 'ok' : 'no'}">${esc(ok ? t('correct') : t('qb_wrong', a))}</p>`);
       const nx = document.createElement('button'); nx.className = 'nx'; nx.textContent = t('next'); nx.onclick = () => step(1); S.insertBefore(nx, S.children[1]);
-      $('#fvT b').textContent = x.t; $('#fvPos').textContent = `${V.sc[0]} / ${V.sc[1]}`; if (V.ask >= 0) V.sel = V.ask; lay();
+      $('#fvT b').textContent = ti(x); $('#fvPos').textContent = `${V.sc[0]} / ${V.sc[1]}`; if (V.ask >= 0) V.sel = V.ask; lay();
     };
   }
 }
@@ -116,7 +122,7 @@ function draw() {
   if (!isFilm() || V.cur < 0) return;
   const w = $('#fvW'), W = w.clientWidth, H = w.clientHeight, x = I(); if (!W || !H) return;
   const small = W < 520, nw = small ? 84 : W < 760 ? 118 : 158, on = V.test ? V.done : V.names, k = Math.min((W - (small ? nw * 1.2 : 2 * nw + 34)) / x.w, H / x.h) * V.z, dw = x.w * k, dh = x.h * k, fx = (W - dw) / 2 + V.x, fy = (H - dh) / 2 + V.y;
-  const im = $('#fvW img'); im.style.cssText = `width:${dw}px;height:${dh}px;transform:translate(${fx}px,${fy}px)`;
+  const im = $(x.v ? '#fvW video' : '#fvW img'); im.style.cssText = `width:${dw}px;height:${dh}px;transform:translate(${fx}px,${fy}px)`;
   const sv = $('#fvW svg'), ly = $('#fvW .ly'); sv.setAttribute('viewBox', `0 0 ${W} ${H}`); let s = ''; ly.innerHTML = '';
   const A = x.pts.map((p, i) => ({ i, n: dn(p[0]), x: fx + p[1] / 1000 * dw, y: fy + p[2] / 1000 * dh })).filter(e => e.x > 2 && e.y > 2 && e.x < W - 2 && e.y < H - 2);
   if (V.test && !V.done) { for (const e of A) if (e.i === V.ask) s += `<circle class="ask" cx="${e.x}" cy="${e.y}" r="13"/><circle class="pt on" cx="${e.x}" cy="${e.y}" r="4.5"/>`; sv.innerHTML = s; return; }
