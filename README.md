@@ -9,3 +9,5 @@ Static files, no build step. Sources and licences: see `ATTRIBUTION.md`.
 Addresses: `#scene=16` opens a scene, `#scene=16.2` its second view, `#film=<id>` a film, `#view=ct_s0777.ax.200` a slice, `#structure=liver` a structure (same names as in the Embryology atlas), `#lecture=2.3`, `#question=17`, `#case=5`.
 
 Check of files, data and licences: `python3 tools/check.py` (`--online` also tests the source links).
+
+Version: r15
