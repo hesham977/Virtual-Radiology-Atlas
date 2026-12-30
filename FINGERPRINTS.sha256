@@ -1,4 +1,5 @@
 # SHA-256 of the content files of this atlas (names, labels, cases and their arrangement), 25 December 2026; scenes and new studies 28 and 29 December 2026. (c) Prof. Hesham N. Mustafa. The scans belong to their owners, see ATTRIBUTION.md. Check with: sha256sum -c FINGERPRINTS.sha256
+cbd8a342b9464b736fae3937b33880416bfe908fe7f300a7670fc49b6a592206  account.js
 8673c3a34c8ec8cb46aef9847079a36ea8df73013b7866547cf34dbdd6d5829a  data-film/index.json
 1800bdbaf5f0ffe5ebc9257740990191291d1a37763976ea6e0626cbbbc18ab0  data-rad/cases.json
 33e15523567eb1e0b15c3449d6aa3b7c4d2eb1b84a657e181a7317886925db3b  data-rad/ct_acc8.json
@@ -245,3 +246,4 @@ cc56fb529bf65d250e83ef7aa1a36154f1bdc6111232dfeb194afc6ade58c0f0  film.js
 c7d392677b9b0af6ba1771f7da55d897ec91646d62e38145ebecd3add5c56b5a  find.js
 47bc0426821f848389cfc3573936f3020c4bd85c2cffe6d3e19bff367aa54336  learn.js
 8525e06768ba73087e72861ca26f3575d0db9007e2c1540866ad9a871a212295  planes.js
+4cc83c0acc62afe48e42b5c06fe153666722d30b4ee3138b32ea777424d50caa  top.css
