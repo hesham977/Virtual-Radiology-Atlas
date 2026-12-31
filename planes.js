@@ -1,7 +1,7 @@
 /* Three planes at once with one shared position mark, and the volume view (ray casting in WebGL 2).
    The slices, windows and colours come from the viewer in rad.js; nothing leaves the browser. */
-import { radMulti, radPane, radNow, radMove, radWin, radSelect, radPlaneSet } from './rad.js?v=r17';
-import { t, dn } from './i18n.js?v=r17';
+import { radMulti, radPane, radNow, radMove, radWin, radSelect, radPlaneSet } from './rad.js?v=r18';
+import { t, dn } from './i18n.js?v=r18';
 
 const $ = (s) => document.querySelector(s), P3 = ['ax', 'cor', 'sag'], COL = { ax: '#5ad1ff', cor: '#7ee081', sag: '#ff9d6b' }, NM = { ax: 'c_tra', cor: 'c_cor', sag: 'c_sag' };
 const M = { mode: 1, z: 1, c: null, built: false, W: {}, drag: null, play: 0, dir: 1 };

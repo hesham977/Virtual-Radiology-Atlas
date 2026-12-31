@@ -1,8 +1,8 @@
 /* Real radiographs, contrast studies and ultrasound pictures with named points, findings and a test.
    Texts and named points: original, written for this atlas (data-film/index.json). Pictures: open licences, credit under each one. */
-import { t, dn, lang } from './i18n.js?v=r17';
+import { t, dn, lang } from './i18n.js?v=r18';
 
-const $ = (s) => document.querySelector(s), VER = 'f5', DIR = 'data-film/';
+const $ = (s) => document.querySelector(s), VER = 'f6', DIR = 'data-film/';
 const esc = (x) => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const mix = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 /* names stay hidden until the pointer touches a structure; the choice of the reader is kept and is shared by the four atlases */
@@ -11,7 +11,7 @@ const ti = (x) => (lang() === 'ar' && x.ar) || x.t;
 const V = { hv: -1, m: '', cur: -1, names: allNames(), inv: false, test: false, z: 1, x: 0, y: 0, sc: [0, 0], ord: [], sel: -1, ask: -1, done: false };
 let D = null, root = null, raf = 0;
 const list = () => D.items.map((x, i) => i).filter(i => D.items[i].m === V.m);
-const I = () => D.items[V.cur], kindName = () => t(V.m === 'x' ? 'f_x' : V.m === 'b' ? 'f_b' : 'm_us');
+const I = () => D.items[V.cur], kindName = () => t(V.m === 'x' ? 'f_x' : V.m === 'b' ? 'f_b' : V.m === 'c' ? 'f_c' : 'm_us');
 
 function build() {
   root = document.createElement('section'); root.id = 'fv'; root.hidden = true; root.dir = 'ltr'; document.body.appendChild(root);
@@ -66,9 +66,9 @@ function bar() {
   for (const s of ['#fvAll', '#fvNm', '#fvIn', '#fvPos', '#fvP', '#fvN']) $(s).hidden = V.cur < 0;
 }
 function grid() {
-  V.cur = -1; V.test = false; $('#fvW video').pause(); $('#fvPl').hidden = true; bar(); if (V.m === 'b') V.k = ''; const L = list().filter(i => !V.k || (V.k === 'v' ? D.items[i].v : D.items[i].k === V.k)), all = list();
-  $('#fvT').innerHTML = `<b>${esc(kindName())}</b><small>${esc(V.m === 'b' ? t('real_b') : t('f_sub', all.length, all.filter(i => D.items[i].k === 'p').length))}</small>`;
-  const g = $('#fvG'); g.hidden = false; $('#fvB').hidden = true; g.innerHTML = V.m === 'b' ? '' : `<div class="chips fk" role="group">${['', 'n', 'p', ...(V.m === 'u' ? ['v'] : [])].map(k => `<button data-k="${k}" aria-pressed="${(V.k || '') === k}"${(V.k || '') === k ? ' class="on"' : ''}>${esc(k === 'v' ? 'Cine' : t('flt_' + (k || 'all')))} <small>${all.filter(i => !k || (k === 'v' ? D.items[i].v : D.items[i].k === k)).length}</small></button>`).join('')}</div>`; for (const b of g.querySelectorAll('.fk button')) b.onclick = () => { V.k = b.dataset.k; grid(); }; let last = '', box = null;
+  V.cur = -1; V.test = false; $('#fvW video').pause(); $('#fvPl').hidden = true; bar(); if (V.m === 'b' || V.m === 'c') V.k = ''; const L = list().filter(i => !V.k || (V.k === 'v' ? D.items[i].v : D.items[i].k === V.k)), all = list();
+  $('#fvT').innerHTML = `<b>${esc(kindName())}</b><small>${esc(V.m === 'b' ? t('real_b') : V.m === 'c' ? t('real_c') : t('f_sub', all.length, all.filter(i => D.items[i].k === 'p').length))}</small>`;
+  const g = $('#fvG'); g.hidden = false; $('#fvB').hidden = true; g.innerHTML = V.m === 'b' || V.m === 'c' ? '' : `<div class="chips fk" role="group">${['', 'n', 'p', ...(V.m === 'u' ? ['v'] : [])].map(k => `<button data-k="${k}" aria-pressed="${(V.k || '') === k}"${(V.k || '') === k ? ' class="on"' : ''}>${esc(k === 'v' ? 'Cine' : t('flt_' + (k || 'all')))} <small>${all.filter(i => !k || (k === 'v' ? D.items[i].v : D.items[i].k === k)).length}</small></button>`).join('')}</div>`; for (const b of g.querySelectorAll('.fk button')) b.onclick = () => { V.k = b.dataset.k; grid(); }; let last = '', box = null;
   for (const i of L) {
     const x = D.items[i];
     if (x.r !== last) { last = x.r; g.insertAdjacentHTML('beforeend', `<h3>${esc(t(x.r))}</h3>`); box = document.createElement('div'); box.className = 'fg'; g.appendChild(box); }
@@ -90,7 +90,7 @@ function show(i) {
 }
 function side(x, full) {
   const S = $('#fvS');
-  S.innerHTML = `<p class="kd r">${esc(t(x.v ? 'real_v' : x.m === 'x' ? 'real_x' : x.m === 'b' ? 'real_b' : 'real_u'))}</p><p class="kd ${x.k}">${esc(t(x.k === 'p' ? 'p_path' : 'p_norm'))}</p><h3>${esc(ti(x))}</h3>${ti(x) === x.t ? '' : `<p class="en" dir="ltr" lang="en">${esc(x.t)}</p>`}<ul>${x.d.map(q => `<li>${esc(q)}</li>`).join('')}</ul>`
+  S.innerHTML = `<p class="kd r">${esc(t(x.v ? 'real_v' : x.m === 'x' ? 'real_x' : x.m === 'b' ? 'real_b' : x.m === 'c' ? 'real_c' : 'real_u'))}</p><p class="kd ${x.k}">${esc(t(x.k === 'p' ? 'p_path' : 'p_norm'))}</p><h3>${esc(ti(x))}</h3>${ti(x) === x.t ? '' : `<p class="en" dir="ltr" lang="en">${esc(x.t)}</p>`}<ul>${x.d.map(q => `<li>${esc(q)}</li>`).join('')}</ul>`
     + (full ? `<div class="ch">${x.pts.map((p, k) => `<button data-k="${k}">${esc(dn(p[0]))}</button>`).join('')}</div>` : '')
     + `<small class="cr">${esc(x.by)} · ${x.lu ? `<a href="${esc(x.lu)}" target="_blank" rel="noopener">${esc(x.lic)}</a>` : esc(x.lic)}${x.mod ? `, ${esc(t('h_adapted'))}` : ''} · <a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(t('h_source'))}</a>${/pmc\.ncbi/.test(x.link) ? `<br>${esc(t('f_orig'))}: <a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.link.split('/').at(-2))}</a>` : ''}<br>${x.w} × ${x.h} px</small>`;
   for (const b of S.querySelectorAll('.ch button')) b.onclick = () => { const k = +b.dataset.k; V.sel = V.sel === k ? -1 : k; lay(); };
@@ -121,18 +121,18 @@ const lay = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(draw)
 function draw() {
   if (!isFilm() || V.cur < 0) return;
   const w = $('#fvW'), W = w.clientWidth, H = w.clientHeight, x = I(); if (!W || !H) return;
-  const small = W < 520, nw = small ? 84 : W < 760 ? 118 : 158, on = V.test ? V.done : V.names, k = Math.min((W - (small ? nw * 1.2 : 2 * nw + 34)) / x.w, H / x.h) * V.z, dw = x.w * k, dh = x.h * k, fx = (W - dw) / 2 + V.x, fy = (H - dh) / 2 + V.y;
+  const small = W < 520, nw = small ? 84 : W < 760 ? 118 : x.m === 'c' && V.names && x.pts.length * 44 > 2 * H ? 212 : 158, on = V.test ? V.done : V.names, k = Math.min((W - (small ? nw * 1.2 : 2 * nw + 34)) / x.w, H / x.h) * V.z, dw = x.w * k, dh = x.h * k, fx = (W - dw) / 2 + V.x, fy = (H - dh) / 2 + V.y;
   const im = $(x.v ? '#fvW video' : '#fvW img'); im.style.cssText = `width:${dw}px;height:${dh}px;transform:translate(${fx}px,${fy}px)`;
   const sv = $('#fvW svg'), ly = $('#fvW .ly'); sv.setAttribute('viewBox', `0 0 ${W} ${H}`); let s = ''; ly.innerHTML = '';
   const A = x.pts.map((p, i) => ({ i, n: dn(p[0]), x: fx + p[1] / 1000 * dw, y: fy + p[2] / 1000 * dh })).filter(e => e.x > 2 && e.y > 2 && e.x < W - 2 && e.y < H - 2);
   if (V.test && !V.done) { for (const e of A) if (e.i === V.ask) s += `<circle class="ask" cx="${e.x}" cy="${e.y}" r="13"/><circle class="pt on" cx="${e.x}" cy="${e.y}" r="4.5"/>`; sv.innerHTML = s; return; }
   V.dots = on ? [] : A; if (!on) for (const e of A) if (e.i !== V.sel && e.i !== V.hv) s += `<circle class="pt" cx="${e.x}" cy="${e.y}" r="4"/>`;
   const ln = x.pts.map((p, i) => p[4] && (on || i === V.sel || i === V.hv) ? `<polyline class="bd" points="${p[4].map(q => `${fx + q[0] / 100 * dw},${fy + q[1] / 100 * dh}`).join(' ')}"/>` : '').join(''); s = ln + s;
-  const B = on ? A : A.filter(e => e.i === V.sel || e.i === V.hv), mid = Math.max(20, Math.min(W - 20, fx + dw / 2)), side = [[], []], use = [0, 0];
-  const tight = B.length * 27 > 2 * H; ly.classList.toggle('tight', tight);
-  for (const e of B) { const b = document.createElement('button'); b.textContent = e.n; b.style.maxWidth = `${tight && !small ? nw * 1.5 : nw}px`; b.className = e.i === V.sel ? 'on' : ''; b.onclick = () => { V.sel = V.sel === e.i ? -1 : e.i; lay(); }; ly.appendChild(b); e.b = b; }
+  const B = on ? A : A.filter(e => e.i === V.sel || e.i === V.hv), mid = x.m === 'c' && A.length ? (Math.min(...A.map(e => e.x)) + Math.max(...A.map(e => e.x))) / 2 : Math.max(20, Math.min(W - 20, fx + dw / 2)), side = [[], []], use = [0, 0];
+  const tight = B.length * (x.m === 'c' ? 44 : 27) > 2 * H; ly.classList.toggle('tight', tight);
+  for (const e of B) { const b = document.createElement('button'); b.textContent = e.n; b.style.maxWidth = `${tight && !small && x.m !== 'c' ? nw * 1.5 : nw}px`; b.className = e.i === V.sel ? 'on' : ''; b.onclick = () => { V.sel = V.sel === e.i ? -1 : e.i; lay(); }; ly.appendChild(b); e.b = b; }
   if (tight) B.sort((a, b) => a.x - b.x);
-  for (const e of B) { e.w = e.b.offsetWidth; e.h = e.b.offsetHeight + (tight ? 1 : 3); let q = tight ? (B.indexOf(e) < B.length / 2 ? 0 : 1) : e.x < mid ? 0 : 1; if (use[q] + e.h > H - 8) q = 1 - q; use[q] += e.h; side[q].push(e); }
+  for (const e of B) { e.w = e.b.offsetWidth; e.h = e.b.offsetHeight + (tight ? 1 : 3); let q = tight && x.m !== 'c' ? (B.indexOf(e) < B.length / 2 ? 0 : 1) : e.x < mid ? 0 : 1; if (use[q] + e.h > H - 8) q = 1 - q; use[q] += e.h; side[q].push(e); }
   const col = [Math.max(nw + 3, fx - 12), Math.min(W - nw - 3, fx + dw + 12)];
   for (const q of [0, 1]) {
     const Z = side[q].sort((a, b) => a.y - b.y); let y = 4; for (const e of Z) { e.t = Math.max(y, e.y - e.h / 2); y = e.t + e.h; }

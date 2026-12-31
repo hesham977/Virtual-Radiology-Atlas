@@ -1,7 +1,7 @@
 /* Lectures, question bank and clinical cases: every topic, question and case opens its own view in the imaging viewer. */
-import { radShow, radReveal, radLeave, radStudy, radPick, radNames, radNamesOn } from './rad.js?v=r17';
-import { solidOpen, solidClose } from './solid.js?v=r17';
-import { dn, lang, t as tr } from './i18n.js?v=r17';
+import { radShow, radReveal, radLeave, radStudy, radPick, radNames, radNamesOn } from './rad.js?v=r18';
+import { solidOpen, solidClose } from './solid.js?v=r18';
+import { dn, lang, t as tr } from './i18n.js?v=r18';
 const $ = (s) => document.querySelector(s);
 let X = null, mode = '', wasOpen = false, tok = 0;
 let Y = null, H = null;                                  // scenes, learning path of each lecture
@@ -21,12 +21,15 @@ const mix = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.flo
 
 /* a real film or ultrasound picture in the place of the viewer; at = the point to find */
 let F = null;
+// a single CT or MR slice with one structure outlined (data/q): size from learn.json, source from the name of the study
+const BY4 = ['CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'], SRC = { ct: ['TotalSegmentator CT dataset, Wasserthal J et al., University Hospital Basel', ...BY4], mr_hvsmr27: ['HVSMR-2.0, Pace DF et al. 2024', ...BY4], mr_spd190: ['SPIDER, van der Graaf JW et al. 2024', ...BY4], mr_t17t: ['Lüsebrink F et al. 2021', 'CC0', 'https://creativecommons.org/publicdomain/zero/1.0/'], mr_kn: ['Open Knee, Erdemir A, Sibole S et al., Cleveland Clinic', 'CC BY-SA 3.0', 'https://creativecommons.org/licenses/by-sa/3.0/'] };
+function slicePic(k) { const z = X.pics?.[k]; if (!z) return null; const [by, lic, lu] = SRC[Object.keys(SRC).find(a => k.startsWith(a))]; return { id: k, src: `data/q/${k}.webp`, w: z[0], h: z[1], t: 'CT or MR slice with one structure outlined', by, lic, lu, pts: [] }; }
 async function film(id, o = {}) {
   const box = $('#lnFilm'); if (!id) { box.hidden = true; box.innerHTML = ''; return; }
-  F ||= await fetch('data-film/index.json?v=f4').then(r => r.json()); const x = F.items.find(y => y.id === id); if (!x) return;
-  box.hidden = false; box.innerHTML = `<div class="fp"><img alt="${esc(o.name ? x.t : 'Radiological picture for this question')}" src="data-film/img/${x.id}.webp?v=f4" width="${x.w}" height="${x.h}"></div><small>${esc(x.by)} · ${x.lu ? `<a href="${esc(x.lu)}" target="_blank" rel="noopener">${esc(x.lic)}</a>` : esc(x.lic)}${o.name ? ` · <a href="#film=${x.id}">${u('Open in the film viewer')}</a>` : ''}</small>`;
+  F ||= await fetch('data-film/index.json?v=f6').then(r => r.json()); const x = id.startsWith('q:') ? slicePic(id.slice(2)) : F.items.find(y => y.id === id); if (!x) return;
+  box.hidden = false; box.innerHTML = `<div class="fp"><img alt="${esc(o.name ? x.t : 'Radiological picture for this question')}" src="${x.src || `data-film/img/${x.id}.webp?v=f6`}" width="${x.w}" height="${x.h}"></div><small>${esc(x.by)} · ${x.lu ? `<a href="${esc(x.lu)}" target="_blank" rel="noopener">${esc(x.lic)}</a>` : esc(x.lic)}${o.name && !x.src ? ` · <a href="#film=${x.id}">${u('Open in the film viewer')}</a>` : ''}</small>`;
   const fp = box.firstChild, im = fp.firstChild, size = () => { const k = Math.min(box.clientWidth / x.w, (box.clientHeight - 30) / x.h); fp.style.width = `${x.w * k}px`; fp.style.height = `${x.h * k}px`; }; size(); film.size = size;
-  const mark = (c) => { const q = x.pts[0], i = document.createElement('i'); i.className = c; i.style.left = `${q[1] / 10}%`; i.style.top = `${q[2] / 10}%`; fp.appendChild(i); };
+  const mark = (c) => { const q = x.pts[0]; if (!q || x.m === 'c') return; const i = document.createElement('i'); i.className = c; i.style.left = `${q[1] / 10}%`; i.style.top = `${q[2] / 10}%`; fp.appendChild(i); };
   if (o.find) { im.style.cursor = 'crosshair'; im.onclick = (e) => { const r = im.getBoundingClientRect(), dx = (e.clientX - r.left) / r.width - x.pts[0][1] / 1000, dy = (e.clientY - r.top) / r.height - x.pts[0][2] / 1000, ok = Math.hypot(dx, dy * x.h / x.w) < .13; if (!fp.querySelector('i')) mark(ok ? 'ok' : 'no'); im.onclick = null; im.style.cursor = ''; o.find(ok, x.pts[0][0]); }; }
   film.show = () => { if (!fp.querySelector('i')) mark('ok'); };
 }
@@ -162,7 +165,7 @@ export async function learnHash() {
   if (h[1] === 'lecture') { P.L = [Math.min(n, X.L.length - 1), 0]; P.L[1] = Math.min(+(h[3] || 1) - 1, X.L[P.L[0]].T.length - 1); go('L'); } else if (h[1] === 'question') { P.Q = ['', Math.min(n, X.Q.length - 1), '', '']; go('Q'); } else { P.C = [Math.min(n, X.C.length - 1), '']; go('C'); }
 }
 const js = (u) => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); });
-async function need() { [X, H, Y, F] = await Promise.all([X || js('data/learn.json?v=r17'), H || js('data/path.json?v=r17'), Y || js('data/scenes.json?v=r17'), F || js('data-film/index.json?v=f4')]); }
+async function need() { [X, H, Y, F] = await Promise.all([X || js('data/learn.json?v=r18'), H || js('data/path.json?v=r18'), Y || js('data/scenes.json?v=r18'), F || js('data-film/index.json?v=f6')]); }
 export async function learnOpen(m) {
   if (mode === m) { learnClose(); return; }
   await need(); if (m === 'S') { P.S[0] = Math.min(P.S[0], Y.length - 1); if (!Y[P.S[0]].st[P.S[1]]) P.S[1] = 0; }

@@ -38,7 +38,7 @@ for x in F:
     for p in x['pts']:
         if not (0 <= p[1] <= 1000 and 0 <= p[2] <= 1000): bad.append(f"film {x['id']}: point {p[0]} outside")
     links.setdefault(x['link'], x['id'])
-n['films'] = sum(x['m'] == 'x' for x in F); n['ultrasound'] = sum(x['m'] == 'u' for x in F); n['brain'] = sum(x['m'] == 'b' for x in F); n['cine'] = sum(bool(x.get('v')) for x in F)
+n['films'] = sum(x['m'] == 'x' for x in F); n['ultrasound'] = sum(x['m'] == 'u' for x in F); n['numbered'] = sum(x['m'] == 'c' for x in F); n['brain'] = sum(x['m'] == 'b' for x in F); n['cine'] = sum(bool(x.get('v')) for x in F)
 # 3 questions, cases, lectures, scenes
 L = J('data/learn.json'); Y = J('data/scenes.json'); H = J('data/path.json')
 def view(v, w):
@@ -53,7 +53,10 @@ for i, q in enumerate(L['Q'] + L['C']):
     w = f"question {i + 1}" if i < len(L['Q']) else f"case {i + 1 - len(L['Q'])}"
     if len(q['o']) != 4 or len({o.lower() for o in q['o']}) != 4 or not 0 <= q['a'] < 4: bad.append(f'{w}: options')
     if not q.get('x') or len(q['w']) != 4 or any(not q['w'][k] for k in range(4) if k != q['a']): bad.append(f'{w}: explanation')
-    if q.get('f') and q['f'] not in fid: bad.append(f"{w}: film {q['f']}")
+    if q.get('f','').startswith('q:'):
+        if q['f'][2:] not in L.get('pics',{}): bad.append(f"{w}: size of {q['f']}")
+        need(f"data/q/{q['f'][2:]}.webp", w)
+    elif q.get('f') and q['f'] not in fid: bad.append(f"{w}: film {q['f']}")
     view(q.get('v'), w)
 for i, l in enumerate(L['L']):
     for t in l['T']: view(t.get('v'), f"lecture {i + 1}: {t['t']}")
