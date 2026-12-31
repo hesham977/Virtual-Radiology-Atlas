@@ -660,7 +660,7 @@ body.learn #plBar{right:424px;left:auto} body.learn #plBox{right:404px;left:0} b
 @media (max-width:760px),(max-height:480px){#plBar{top:auto;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:auto;right:10px;direction:ltr;z-index:7} body.learn #plBar{display:none} #plBar button{padding:0;width:36px;justify-content:center} #plBar span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #plBox,body.learn #plBox{inset-inline:0;top:calc(var(--top) + 30px);bottom:calc(56px + env(safe-area-inset-bottom,0px))} #plBox .vn{display:none} #plBox:not([data-n="4"]) .r2{display:none} #plBox:not([data-n="4"]) .r1{max-height:58px;overflow:hidden}}
 @media (max-width:760px){body.learn #plBox{top:calc(var(--top) + 8px);bottom:calc(46vh + 8px)}}
-/* r15: filter of studies, real and simulated marks, search, films inside questions, goals, teaching mode */
+/* r17: filter of studies, real and simulated marks, search, films inside questions, goals, teaching mode */
 #radFlt{margin:0 0 7px} #radFlt button small,.fk button small,#learn .flt small{opacity:.8;font-weight:600}
 #radReal{position:absolute;z-index:4;left:50%;transform:translateX(-50%);top:calc(var(--top) + 38px);padding:5px 13px;border-radius:999px;background:#7a4a00;color:#fff;font-size:12.5px;font-weight:800;letter-spacing:.01em;pointer-events:none;white-space:nowrap}
 #radReal[hidden]{display:none} body.learn #radReal{left:calc((100% - 410px)/2)}

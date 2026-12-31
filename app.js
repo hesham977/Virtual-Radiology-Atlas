@@ -1,10 +1,10 @@
 /* Virtual Radiology Atlas: page shell (language, theme, modality buttons) around the imaging viewer in rad.js. */
-import { LANGS, loadNames, loadAr, initialLang, setLangCode, lang, applyStatic } from './i18n.js?v=r15';
-import { openRad, radLang } from './rad.js?v=r15';
-import { filmOpen, filmClose, filmLang, filmHash } from './film.js?v=r15';
-import { planesInit, planesLang } from './planes.js?v=r15';
-import { findInit, findLang, findHash } from './find.js?v=r15';
-import { learnOpen, learnClose, sceneHash, learnLang } from './learn.js?v=r15';
+import { LANGS, loadNames, loadAr, initialLang, setLangCode, lang, applyStatic } from './i18n.js?v=r17';
+import { openRad, radLang } from './rad.js?v=r17';
+import { filmOpen, filmClose, filmLang, filmHash } from './film.js?v=r17';
+import { planesInit, planesLang } from './planes.js?v=r17';
+import { findInit, findLang, findHash } from './find.js?v=r17';
+import { learnOpen, learnClose, sceneHash, learnLang } from './learn.js?v=r17';
 const $ = (s) => document.querySelector(s);
 const FLAGS = {
   en: '<svg viewBox="0 0 60 40"><rect width="60" height="40" fill="#012169"/><path d="M0 0l60 40M60 0 0 40" stroke="#fff" stroke-width="8"/><path d="M0 0l60 40M60 0 0 40" stroke="#C8102E" stroke-width="3"/><path d="M30 0v40M0 20h60" stroke="#fff" stroke-width="12"/><path d="M30 0v40M0 20h60" stroke="#C8102E" stroke-width="7"/></svg>',
@@ -47,6 +47,6 @@ new ResizeObserver(() => document.documentElement.style.setProperty('--top', $('
 (async () => {
   setLangCode(initialLang()); applyStatic(); buildLangMenu(); document.documentElement.style.setProperty('--top', $('#top').offsetHeight + 'px'); setTimeout(() => { document.body.dataset.ui = 1; }, 0);
   if (innerWidth < 760 || innerHeight < 481) $('#side').classList.add('closed');
-  try { await loadNames('data/names.json?v=r15'); applyStatic(); planesInit(); await openRad(); findInit(); document.body.dataset.ready = '1'; const hash = async () => { if (/^#(lecture|question|case|scene)=/.test(location.hash)) filmClose(); else if (location.hash.startsWith('#film=')) learnClose(); await filmHash(); await sceneHash(); await findHash(); }; addEventListener('hashchange', hash); await hash(); }
+  try { await loadNames('data/names.json?v=r17'); applyStatic(); planesInit(); await openRad(); findInit(); document.body.dataset.ready = '1'; const hash = async () => { if (/^#(lecture|question|case|scene)=/.test(location.hash)) filmClose(); else if (location.hash.startsWith('#film=')) learnClose(); await filmHash(); await sceneHash(); await findHash(); }; addEventListener('hashchange', hash); await hash(); }
   catch (e) { const f = $('#fatal'); f.hidden = false; f.textContent = 'Could not load the imaging data. Please reload the page. ' + e.message; }
 })();

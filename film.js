@@ -1,8 +1,8 @@
 /* Real radiographs, contrast studies and ultrasound pictures with named points, findings and a test.
    Texts and named points: original, written for this atlas (data-film/index.json). Pictures: open licences, credit under each one. */
-import { t, dn, lang } from './i18n.js?v=r15';
+import { t, dn, lang } from './i18n.js?v=r17';
 
-const $ = (s) => document.querySelector(s), VER = 'f4', DIR = 'data-film/';
+const $ = (s) => document.querySelector(s), VER = 'f5', DIR = 'data-film/';
 const esc = (x) => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const mix = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 /* names stay hidden until the pointer touches a structure; the choice of the reader is kept and is shared by the four atlases */
@@ -11,7 +11,7 @@ const ti = (x) => (lang() === 'ar' && x.ar) || x.t;
 const V = { hv: -1, m: '', cur: -1, names: allNames(), inv: false, test: false, z: 1, x: 0, y: 0, sc: [0, 0], ord: [], sel: -1, ask: -1, done: false };
 let D = null, root = null, raf = 0;
 const list = () => D.items.map((x, i) => i).filter(i => D.items[i].m === V.m);
-const I = () => D.items[V.cur];
+const I = () => D.items[V.cur], kindName = () => t(V.m === 'x' ? 'f_x' : V.m === 'b' ? 'f_b' : 'm_us');
 
 function build() {
   root = document.createElement('section'); root.id = 'fv'; root.hidden = true; root.dir = 'ltr'; document.body.appendChild(root);
@@ -66,9 +66,9 @@ function bar() {
   for (const s of ['#fvAll', '#fvNm', '#fvIn', '#fvPos', '#fvP', '#fvN']) $(s).hidden = V.cur < 0;
 }
 function grid() {
-  V.cur = -1; V.test = false; $('#fvW video').pause(); $('#fvPl').hidden = true; bar(); const L = list().filter(i => !V.k || (V.k === 'v' ? D.items[i].v : D.items[i].k === V.k)), all = list();
-  $('#fvT').innerHTML = `<b>${esc(t(V.m === 'x' ? 'f_x' : 'm_us'))}</b><small>${esc(t('f_sub', all.length, all.filter(i => D.items[i].k === 'p').length))}</small>`;
-  const g = $('#fvG'); g.hidden = false; $('#fvB').hidden = true; g.innerHTML = `<div class="chips fk" role="group">${['', 'n', 'p', ...(V.m === 'u' ? ['v'] : [])].map(k => `<button data-k="${k}" aria-pressed="${(V.k || '') === k}"${(V.k || '') === k ? ' class="on"' : ''}>${esc(k === 'v' ? 'Cine' : t('flt_' + (k || 'all')))} <small>${all.filter(i => !k || (k === 'v' ? D.items[i].v : D.items[i].k === k)).length}</small></button>`).join('')}</div>`; for (const b of g.querySelectorAll('.fk button')) b.onclick = () => { V.k = b.dataset.k; grid(); }; let last = '', box = null;
+  V.cur = -1; V.test = false; $('#fvW video').pause(); $('#fvPl').hidden = true; bar(); if (V.m === 'b') V.k = ''; const L = list().filter(i => !V.k || (V.k === 'v' ? D.items[i].v : D.items[i].k === V.k)), all = list();
+  $('#fvT').innerHTML = `<b>${esc(kindName())}</b><small>${esc(V.m === 'b' ? t('real_b') : t('f_sub', all.length, all.filter(i => D.items[i].k === 'p').length))}</small>`;
+  const g = $('#fvG'); g.hidden = false; $('#fvB').hidden = true; g.innerHTML = V.m === 'b' ? '' : `<div class="chips fk" role="group">${['', 'n', 'p', ...(V.m === 'u' ? ['v'] : [])].map(k => `<button data-k="${k}" aria-pressed="${(V.k || '') === k}"${(V.k || '') === k ? ' class="on"' : ''}>${esc(k === 'v' ? 'Cine' : t('flt_' + (k || 'all')))} <small>${all.filter(i => !k || (k === 'v' ? D.items[i].v : D.items[i].k === k)).length}</small></button>`).join('')}</div>`; for (const b of g.querySelectorAll('.fk button')) b.onclick = () => { V.k = b.dataset.k; grid(); }; let last = '', box = null;
   for (const i of L) {
     const x = D.items[i];
     if (x.r !== last) { last = x.r; g.insertAdjacentHTML('beforeend', `<h3>${esc(t(x.r))}</h3>`); box = document.createElement('div'); box.className = 'fg'; g.appendChild(box); }
@@ -81,7 +81,7 @@ function show(i) {
   V.cur = i; V.z = 1; V.x = V.y = 0; V.sel = V.ask = V.hv = -1; V.done = false; bar(); const x = I(), dx = V.test && x.k === 'p';
   $('#fvG').hidden = true; $('#fvB').hidden = false;
   const L = list(); $('#fvPos').textContent = V.test ? `${V.sc[0]} / ${V.sc[1]}` : `${L.indexOf(i) + 1} / ${L.length}`;
-  $('#fvT').innerHTML = `<small>${esc(t(V.m === 'x' ? 'f_x' : 'm_us'))} › ${esc(t(x.r))}</small><b>${esc(dx ? t('p_diag') : ti(x))}</b>`;
+  $('#fvT').innerHTML = `<small>${esc(kindName())} › ${esc(t(x.r))}</small><b>${esc(dx ? t('p_diag') : ti(x))}</b>`;
   const im = $('#fvW img'); im.src = ''; im.src = `${DIR}img/${x.id}.webp?v=${VER}`;
   im.alt = dx ? '' : ti(x); const vd = $('#fvW video'); vd.pause(); vd.hidden = !x.v; im.hidden = !!x.v; if (x.v) { vd.poster = im.src; vd.src = `${DIR}img/${x.id}.mp4?v=${VER}`; vd.setAttribute('aria-label', ti(x)); if (!matchMedia('(prefers-reduced-motion:reduce)').matches) vd.play().catch(() => {}); } else vd.removeAttribute('src');
   $('#fvPl').hidden = !x.v; play0();
@@ -90,7 +90,7 @@ function show(i) {
 }
 function side(x, full) {
   const S = $('#fvS');
-  S.innerHTML = `<p class="kd r">${esc(t(x.v ? 'real_v' : x.m === 'x' ? 'real_x' : 'real_u'))}</p><p class="kd ${x.k}">${esc(t(x.k === 'p' ? 'p_path' : 'p_norm'))}</p><h3>${esc(ti(x))}</h3>${ti(x) === x.t ? '' : `<p class="en" dir="ltr" lang="en">${esc(x.t)}</p>`}<ul>${x.d.map(q => `<li>${esc(q)}</li>`).join('')}</ul>`
+  S.innerHTML = `<p class="kd r">${esc(t(x.v ? 'real_v' : x.m === 'x' ? 'real_x' : x.m === 'b' ? 'real_b' : 'real_u'))}</p><p class="kd ${x.k}">${esc(t(x.k === 'p' ? 'p_path' : 'p_norm'))}</p><h3>${esc(ti(x))}</h3>${ti(x) === x.t ? '' : `<p class="en" dir="ltr" lang="en">${esc(x.t)}</p>`}<ul>${x.d.map(q => `<li>${esc(q)}</li>`).join('')}</ul>`
     + (full ? `<div class="ch">${x.pts.map((p, k) => `<button data-k="${k}">${esc(dn(p[0]))}</button>`).join('')}</div>` : '')
     + `<small class="cr">${esc(x.by)} · ${x.lu ? `<a href="${esc(x.lu)}" target="_blank" rel="noopener">${esc(x.lic)}</a>` : esc(x.lic)}${x.mod ? `, ${esc(t('h_adapted'))}` : ''} · <a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(t('h_source'))}</a>${/pmc\.ncbi/.test(x.link) ? `<br>${esc(t('f_orig'))}: <a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.link.split('/').at(-2))}</a>` : ''}<br>${x.w} × ${x.h} px</small>`;
   for (const b of S.querySelectorAll('.ch button')) b.onclick = () => { const k = +b.dataset.k; V.sel = V.sel === k ? -1 : k; lay(); };

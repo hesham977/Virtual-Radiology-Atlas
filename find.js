@@ -1,9 +1,9 @@
 /* Search over everything in the atlas (structures, studies, films, ultrasound, scenes, lectures, questions, cases),
    direct addresses for each result, links of a structure to the three other atlases, and the student and teaching modes. */
-import { t, dn, lang, latinOf, allNames } from './i18n.js?v=r15';
-import { radGoto, radLink, radCases, radNow } from './rad.js?v=r15';
-import { learnClose, learnAgain, learnHash } from './learn.js?v=r15';
-import { filmClose, filmLink } from './film.js?v=r15';
+import { t, dn, lang, latinOf, allNames } from './i18n.js?v=r17';
+import { radGoto, radLink, radCases, radNow } from './rad.js?v=r17';
+import { learnClose, learnAgain, learnHash } from './learn.js?v=r17';
+import { filmClose, filmLink } from './film.js?v=r17';
 
 const $ = (s) => document.querySelector(s), HOST = 'https://hesham977.github.io/';
 const esc = (x) => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -11,18 +11,18 @@ const js = (u) => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.j
 const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u064b-\u0652]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/oe/g, 'e').replace(/ae/g, 'e');
 let D = null, wait = null, back = null;
 
-const index = () => (wait ??= Promise.all([js('data/search.json?v=r15'), js('data-film/index.json?v=f4'), js('data/scenes.json?v=r15'), js('data/learn.json?v=r15')]).then(async ([S, F, Y, L]) => {
-  const I = [], add = (k, n, h, x = '', s = '') => I.push({ k, n, h, s, x: norm(`${n} ${x}`) }), ar = lang() === 'ar', R = ar ? await js('data/names-ar.json?v=r15') : {}, C = radCases();
+const index = () => (wait ??= Promise.all([js('data/search.json?v=r17'), js('data-film/index.json?v=f5'), js('data/scenes.json?v=r17'), js('data/learn.json?v=r17')]).then(async ([S, F, Y, L]) => {
+  const I = [], add = (k, n, h, x = '', s = '') => I.push({ k, n, h, s, x: norm(`${n} ${x}`) }), ar = lang() === 'ar', R = ar ? await js('data/names-ar.json?v=r17') : {}, C = radCases();
   for (const e of S.N) add('st', e.n, `#view=${e.s[0].join('.')}`, `${allNames(e.n)} ${e.t || ''} ${R[e.n] || ''}`);
   for (const m of ['ct', 'mr', 'xr']) for (const c of C[m]) { const l = `${t(m === 'ct' ? 'm_ct' : m === 'mr' ? 'm_mr' : 'm_xr')}: ${t('reg_' + c.reg)}${c.seq ? ` · ${t('seq_' + c.seq)}` : ''}${c.f ? ` · ${dn(c.f)}` : ''}`; add('sd', l, `#view=${m}_${c.id}`, `${c.id} ${c.f || ''} ${c.age ?? ''}`, c.age != null ? t('rad_age', Math.round(c.age)) : ''); }
-  for (const x of F.items) add(x.m === 'x' ? 'fx' : 'fu', ar ? x.ar : x.t, `#film=${x.id}`, `${x.t} ${x.ar} ${x.pts.map(p => p[0]).join(' ')} ${t(x.r)}`, ar ? x.t : t(x.r));
+  for (const x of F.items) add(x.m === 'x' ? 'fx' : x.m === 'b' ? 'fb' : 'fu', ar ? x.ar : x.t, `#film=${x.id}`, `${x.t} ${x.ar} ${x.pts.map(p => p[0]).join(' ')} ${t(x.r)}`, ar ? x.t : t(x.r));
   Y.forEach((s, i) => add('sc', s.t, `#scene=${i + 1}`, s.reg, s.reg));
   L.L.forEach((l, i) => l.T.forEach((q, j) => add('le', q.t, `#lecture=${i + 1}.${j + 1}`, l.t, l.t)));
   L.C.forEach((c, i) => add('ca', c.t, `#case=${i + 1}`, `${c.h} ${c.q}`));
   L.Q.forEach((q, i) => add('qu', q.q, `#question=${i + 1}`, q.h ? '' : `${q.o[q.a]} ${q.x}`));
   return { I, S };
 }).catch(e => { wait = null; throw e; }));
-const KD = () => [['st', t('find_st')], ['sd', t('find_sd')], ['fx', t('f_x')], ['fu', t('m_us')], ['sc', t('scenes')], ['le', t('lectures')], ['ca', t('mode_case')], ['qu', t('mode_mcq')]];
+const KD = () => [['st', t('find_st')], ['sd', t('find_sd')], ['fx', t('f_x')], ['fu', t('m_us')], ['fb', t('f_b')], ['sc', t('scenes')], ['le', t('lectures')], ['ca', t('mode_case')], ['qu', t('mode_mcq')]];
 
 let box = null;
 function build() {

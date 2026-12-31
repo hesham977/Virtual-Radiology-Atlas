@@ -2,7 +2,7 @@
 
 Labelled CT, MRI and X-ray studies for anatomy students, in the browser: https://hesham977.github.io/Virtual-Radiology-Atlas/
 
-50 CT, 60 MRI and 14 simulated X-ray studies; 150 real X-ray films and 130 ultrasound pictures (19 of them moving); 44 ready-made scenes with coloured structures, thick slabs and a turning solid view; three linked planes with a 3D volume; 80 lecture topics, 500 questions and 100 cases with every wrong answer explained; OSPE rounds; search; student and teaching mode; 11 languages.
+50 CT, 60 MRI and 14 simulated X-ray studies; 150 real X-ray films and 130 ultrasound pictures (19 of them moving); 12 labelled sections of a real brain (7 tesla MRI); 44 ready-made scenes with coloured structures, thick slabs and a turning solid view; three linked planes with a 3D volume; 80 lecture topics, 500 questions and 100 cases with every wrong answer explained; OSPE rounds; search; student and teaching mode; 11 languages.
 
 Static files, no build step. Sources and licences: see `ATTRIBUTION.md`.
 
@@ -10,4 +10,4 @@ Addresses: `#scene=16` opens a scene, `#scene=16.2` its second view, `#film=<id>
 
 Check of files, data and licences: `python3 tools/check.py` (`--online` also tests the source links).
 
-Version: r15
+Version: r17

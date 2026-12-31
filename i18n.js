@@ -207,6 +207,8 @@ const D = {
   p_path: ["Pathology", "Pathologie", "Patología", "Patologia", "Krankhaft", "المرضي", "病理", "病理", "병리", "विकृति"],
   p_diag: ["What is the diagnosis?", "Quel est le diagnostic ?", "¿Cuál es el diagnóstico?", "Qual é o diagnóstico?", "Wie lautet die Diagnose?", "ما التشخيص؟", "诊断是什么？", "診断は？", "진단은 무엇입니까?", "निदान क्या है?"],
   h_adapted: ["adapted", "adapté", "adaptado", "adaptado", "angepasst", "بعد التكييف", "已改编", "改変", "수정", "अनुकूलित"],
+  f_b: ["Brain MRI, 7 tesla", "IRM du cerveau, 7 teslas", "RM del encéfalo, 7 teslas", "RM do encéfalo, 7 teslas", "Gehirn-MRT, 7 Tesla", "رنين المخ 7 تسلا", "脑MRI（7特斯拉）", "脳MRI（7テスラ）", "뇌 MRI, 7테슬라", "मस्तिष्क MRI, 7 टेस्ला"],
+  real_b: ["Real human brain, MRI after death, 0.1 mm", "Vrai cerveau humain, IRM post mortem, 0,1 mm", "Encéfalo humano real, RM post mortem, 0,1 mm", "Encéfalo humano real, RM post mortem, 0,1 mm", "Echtes menschliches Gehirn, MRT nach dem Tod, 0,1 mm", "مخ بشري حقيقي، رنين بعد الوفاة، بدقة 0.1 مم", "真实人脑，死后MRI，0.1毫米", "実際のヒトの脳、死後MRI、0.1 mm", "실제 사람 뇌, 사후 MRI, 0.1 mm", "वास्तविक मानव मस्तिष्क, मृत्यु के बाद MRI, 0.1 मिमी"],
   f_x: ["X-ray films", "Radiographies", "Radiografías", "Radiografias", "Röntgenbilder", "أفلام أشعة", "X线片", "X線写真", "X선 사진", "एक्स-रे फ़िल्में"],
   m_us: ["Ultrasound", "Échographie", "Ecografía", "Ultrassom", "Ultraschall", "موجات صوتية", "超声", "超音波", "초음파", "अल्ट्रासाउंड"],
   f_inv: ["Invert", "Inverser", "Invertir", "Inverter", "Invertieren", "عكس الألوان", "反色", "反転", "반전", "उलटें"],
@@ -482,7 +484,7 @@ export async function loadNames(url) {
   try { const r = await fetch(url); if (r.ok) NAMES = await r.json(); } catch { NAMES = {}; }
 }
 /* Arabic names of the structures: loaded only when the page is in Arabic; the English name then stands below them */
-export async function loadAr() { if (!AR) try { const r = await fetch('data/names-ar.json?v=r15'); if (r.ok) AR = await r.json(); } catch { /* English names stay */ } }
+export async function loadAr() { if (!AR) try { const r = await fetch('data/names-ar.json?v=r17'); if (r.ok) AR = await r.json(); } catch { /* English names stay */ } }
 export const arOf = (n) => AR?.[n] || '';
 export function latinOf(n) { const l = latin(n); return cur === 'ar' && AR?.[n] ? n + (l && l !== n ? ` · ${l}` : '') : l; }
 function latin(n) { const e = NAMES[n]; if (!e || !e[0]) return ''; return e[4] ? `${e[0]} (${SIDE_WORD.la[e[4] === 'r' ? 0 : 1]})` : e[0]; }
