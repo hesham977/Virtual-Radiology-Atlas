@@ -1,7 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>https://hesham977.github.io/Virtual-Radiology-Atlas/</loc>
-    <lastmod>2026-12-29</lastmod>
-  </url>
+  <url><loc>https://hesham977.github.io/Virtual-Radiology-Atlas/</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://hesham977.github.io/Virtual-Radiology-Atlas/lectures/</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://hesham977.github.io/Virtual-Radiology-Atlas/lectures/1-principles-of-medical-imaging.html</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://hesham977.github.io/Virtual-Radiology-Atlas/lectures/2-chest-x-ray.html</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://hesham977.github.io/Virtual-Radiology-Atlas/lectures/3-ct-of-the-thorax.html</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://hesham977.github.io/Virtual-Radiology-Atlas/lectures/4-ct-of-the-abdomen.html</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://hesham977.github.io/Virtual-Radiology-Atlas/lectures/5-pelvis-and-hip.html</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://hesham977.github.io/Virtual-Radiology-Atlas/lectures/6-ct-of-the-head.html</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://hesham977.github.io/Virtual-Radiology-Atlas/lectures/7-mri-of-the-brain.html</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://hesham977.github.io/Virtual-Radiology-Atlas/lectures/8-neck.html</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://hesham977.github.io/Virtual-Radiology-Atlas/lectures/9-spine.html</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://hesham977.github.io/Virtual-Radiology-Atlas/lectures/10-upper-limb.html</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://hesham977.github.io/Virtual-Radiology-Atlas/lectures/11-lower-limb.html</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://hesham977.github.io/Virtual-Radiology-Atlas/lectures/12-children.html</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://hesham977.github.io/Virtual-Radiology-Atlas/lectures/13-vessels.html</loc><lastmod>2027-01-01</lastmod></url>
 </urlset>

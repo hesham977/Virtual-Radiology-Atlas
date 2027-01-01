@@ -2,7 +2,7 @@
 <html lang="en" data-atlas="radiology">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-y+AzcWoezivxPvmF5UxkTAwZ/QKKiT0Rylkb2d655Xo=' https://www.gstatic.com/firebasejs/11.0.2/ https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self'; font-src 'self'; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; frame-src https://anatomy-atlas-efd81.firebaseapp.com; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-y+AzcWoezivxPvmF5UxkTAwZ/QKKiT0Rylkb2d655Xo=' https://www.gstatic.com/firebasejs/11.0.2/ https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self'; font-src 'self'; manifest-src 'self'; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; frame-src https://anatomy-atlas-efd81.firebaseapp.com; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Virtual Radiology Atlas</title>
@@ -20,6 +20,22 @@
 <link rel="stylesheet" href="phone.css?v=r18">
 <link rel="stylesheet" href="top.css?v=t3">
 <link rel="stylesheet" href="menus.css?v=m1">
+<!-- pages:head -->
+<link rel="canonical" href="https://hesham977.github.io/Virtual-Radiology-Atlas/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Virtual Radiology Atlas">
+<meta property="og:title" content="Virtual Radiology Atlas">
+<meta property="og:description" content="Free interactive radiology atlas for students: 50 CT and 60 MRI studies with names in three linked planes and 3D, 150 real X-ray films, 130 ultrasound pictures and clips, lectures, 593 questions and 100 clinical cases.">
+<meta property="og:url" content="https://hesham977.github.io/Virtual-Radiology-Atlas/">
+<meta property="og:image" content="https://hesham977.github.io/Virtual-Radiology-Atlas/icons/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Virtual Radiology Atlas">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="app.webmanifest">
+<link rel="apple-touch-icon" href="icons/app-192.png">
+<meta name="theme-color" content="#161719">
+<!-- /pages:head -->
 </head>
 <body class="rad">
 <header id="top" class="tb">
@@ -96,6 +112,7 @@
     <p data-i18n="rad_edu">For anatomy teaching only: not for diagnosis.</p>
     <p>Imaging: <a href="https://doi.org/10.5281/zenodo.22688904" target="_blank" rel="noopener">TotalSegmentator</a> CT and MRI datasets, University Hospital Basel, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>; further studies from the Visible Human Project (NLM, University of Denver, BoneHub), Open Knee, HVSMR-2.0, SPIDER, the 7 T human phantom data set, The Cancer Imaging Archive, Spine Generic and OpenNeuro, credited under each study. X-ray views are computed from the CT studies. Real X-ray films and ultrasound: Wikimedia Commons and open access articles in PubMed Central, author and licence under each picture. Full credits: <a href="ATTRIBUTION.md">ATTRIBUTION.md</a>.</p>
     <p><b>Original scientific content: all rights reserved.</b> Free to use on this website for personal study. Any copying, re-hosting, modification, sale or AI training use needs prior written permission: <a href="mailto:hesham9770@gmail.com">hesham9770@gmail.com</a>. The program code is <a href="LICENSE">GNU AGPL 3.0</a> and third-party material keeps its own licence. See <a href="LICENSE">LICENSE</a>.</p>
+    <p class="lecpages"><a href="lectures/">Lecture notes as plain pages</a></p>
   </footer>
 </aside>
 

@@ -1,0 +1,41 @@
+{
+ "name": "Virtual Radiology Atlas",
+ "short_name": "Radiology",
+ "description": "Free interactive radiology atlas for students: 50 CT and 60 MRI studies with names in three linked planes and 3D, 150 real X-ray films, 130 ultrasound pictures and clips, lectures, 593 questions and 100 clinical cases.",
+ "id": "/Virtual-Radiology-Atlas/",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#161719",
+ "theme_color": "#161719",
+ "categories": [
+  "education",
+  "medical"
+ ],
+ "icons": [
+  {
+   "src": "icons/app-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icons/app-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "icons/app-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icons/app-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
