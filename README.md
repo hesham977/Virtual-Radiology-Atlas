@@ -6,6 +6,8 @@ Labelled CT, MRI and X-ray studies for anatomy students, in the browser: https:/
 
 Static files, no build step. Sources and licences: see `ATTRIBUTION.md`.
 
+**Licence**: free to use on the website. The program code is under the GNU AGPL 3.0. The lectures, questions, clinical cases and other original scientific content are all rights reserved and need written permission for any other use (see `LICENSE`). Third-party images keep their own open licences.
+
 Addresses: `#scene=16` opens a scene, `#scene=16.2` its second view, `#film=<id>` a film, `#body=a.1450` or `#body=f.c.200` a slice of the whole body CT (male or female; a, c, s = plane), `#view=ct_s0777.ax.200` a slice, `#structure=liver` a structure (same names as in the Embryology atlas), `#lecture=2.3`, `#question=17`, `#case=5`.
 
 Check of files, data and licences: `python3 tools/check.py` (`--online` also tests the source links).

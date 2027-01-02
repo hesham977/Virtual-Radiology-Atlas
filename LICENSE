@@ -22,7 +22,9 @@ notices shown to users.
 For any other use of the code, a separate licence can be requested by e-mail: hesham9770@gmail.com
 
 === B. ORIGINAL SCIENTIFIC CONTENT - ALL RIGHTS RESERVED ===
-Covers the original texts, the choice of cases and structures, and the selection, arrangement and design of the atlas
+Covers the lectures (notes and tables), the questions and clinical cases with their explanations (data/learn.json), the
+numbered scenes (data/scenes.json), the learning path, the other original texts, the choice of cases and structures, and
+the selection, arrangement and design of the atlas
 ("the Content"). The AGPL does not apply to the Content. Pictures and models that
 ATTRIBUTION.md lists under another licence keep that licence (part C).
 
