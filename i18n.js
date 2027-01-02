@@ -431,6 +431,7 @@ const D = {
   reg_prostate: ["Prostate", "Prostate", "Próstata", "Próstata", "Prostata", "البروستاتا", "前列腺", "前立腺", "전립샘", "प्रोस्टेट"],
   reg_uterus: ["Female pelvis", "Pelvis féminin", "Pelvis femenina", "Pelve feminina", "Weibliches Becken", "حوض الأنثى", "女性盆腔", "女性骨盤", "여성 골반", "स्त्री श्रोणि"],
   reg_biliary: ["Bile ducts", "Voies biliaires", "Vías biliares", "Vias biliares", "Gallenwege", "القنوات الصفراوية", "胆道", "胆道", "쓸개길", "पित्त नलिकाएँ"],
+  reg_ear: ["Ear, temporal bone (cone-beam CT)", "Oreille, os temporal (cone beam)", "Oído, hueso temporal (TC de haz cónico)", "Orelha, osso temporal (TC de feixe cônico)", "Ohr, Schläfenbein (Cone-Beam-CT)", "الأذن، العظم الصدغي (مقطعية مخروطية الشعاع)", "耳，颞骨（锥形束CT）", "耳、側頭骨（コーンビームCT）", "귀, 관자뼈 (콘빔 CT)", "कान, टेम्पोरल हड्डी (कोन-बीम CT)"],
   reg_iam: ["Internal ear and cranial fossae", "Oreille interne et fosses crâniennes", "Oído interno y fosas craneales", "Orelha interna e fossas cranianas", "Innenohr und Schädelgruben", "الأذن الداخلية وحفر الجمجمة", "内耳与颅窝", "内耳と頭蓋窩", "속귀와 머리뼈우묵", "आंतरिक कान और कपाल गर्त"],
   seq_flair: ["FLAIR", "FLAIR", "FLAIR", "FLAIR", "FLAIR", "FLAIR", "FLAIR", "FLAIR", "FLAIR", "FLAIR"],
   seq_t2s: ["T2*", "T2*", "T2*", "T2*", "T2*", "T2*", "T2*", "T2*", "T2*", "T2*"],
@@ -524,7 +525,7 @@ export async function loadNames(url) {
   try { const r = await fetch(url); if (r.ok) NAMES = await r.json(); } catch { NAMES = {}; }
 }
 /* Arabic names of the structures: loaded only when the page is in Arabic; the English name then stands below them */
-export async function loadAr() { if (!AR) try { const r = await fetch('data/names-ar.json?v=r18'); if (r.ok) AR = await r.json(); } catch { /* English names stay */ } }
+export async function loadAr() { if (!AR) try { const r = await fetch('data/names-ar.json?v=r19'); if (r.ok) AR = await r.json(); } catch { /* English names stay */ } }
 export const arOf = (n) => AR?.[n] || '';
 export function latinOf(n) { const l = latin(n); return cur === 'ar' && AR?.[n] ? n + (l && l !== n ? ` · ${l}` : '') : l; }
 function latin(n) { const e = NAMES[n]; if (!e || !e[0]) return ''; return e[4] ? `${e[0]} (${SIDE_WORD.la[e[4] === 'r' ? 0 : 1]})` : e[0]; }

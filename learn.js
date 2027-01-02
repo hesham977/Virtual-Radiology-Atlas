@@ -1,7 +1,7 @@
 /* Lectures, question bank and clinical cases: every topic, question and case opens its own view in the imaging viewer. */
-import { radShow, radReveal, radLeave, radStudy, radPick, radNames, radNamesOn } from './rad.js?v=r18';
-import { solidOpen, solidClose } from './solid.js?v=r18';
-import { dn, lang, t as tr } from './i18n.js?v=r18';
+import { radShow, radReveal, radLeave, radStudy, radPick, radNames, radNamesOn } from './rad.js?v=r19';
+import { solidOpen, solidClose } from './solid.js?v=r19';
+import { dn, lang, t as tr } from './i18n.js?v=r19';
 import { graded, due } from './shared/review.js';
 const $ = (s) => document.querySelector(s);
 let X = null, mode = '', wasOpen = false, tok = 0;
@@ -167,7 +167,7 @@ export async function learnHash() {
   if (h[1] === 'lecture') { P.L = [Math.min(n, X.L.length - 1), 0]; P.L[1] = Math.min(+(h[3] || 1) - 1, X.L[P.L[0]].T.length - 1); go('L'); } else if (h[1] === 'question') { P.Q = ['', Math.min(n, X.Q.length - 1), '', '']; go('Q'); } else { P.C = [Math.min(n, X.C.length - 1), '']; go('C'); }
 }
 const js = (u) => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); });
-async function need() { [X, H, Y, F] = await Promise.all([X || js('data/learn.json?v=r18'), H || js('data/path.json?v=r18'), Y || js('data/scenes.json?v=r18'), F || js('data-film/index.json?v=f6')]); }
+async function need() { [X, H, Y, F] = await Promise.all([X || js('data/learn.json?v=r19'), H || js('data/path.json?v=r19'), Y || js('data/scenes.json?v=r19'), F || js('data-film/index.json?v=f6')]); }
 export async function learnOpen(m) {
   if (mode === m) { learnClose(); return; }
   await need(); if (m === 'S') { P.S[0] = Math.min(P.S[0], Y.length - 1); if (!Y[P.S[0]].st[P.S[1]]) P.S[1] = 0; }

@@ -2,7 +2,7 @@
    Data: TotalSegmentator v3.0.0 (CT and MRI datasets, CC BY 4.0), packaged by tools/build_rad.py.
    Volumes are stored vol[z][y][x]: x toward the patient's left, y toward posterior, z toward inferior,
    so every view is drawn in radiological convention (patient's right on the viewer's left, anterior on the left of sagittal views). */
-import { t, dn, latinOf } from './i18n.js?v=r18';
+import { t, dn, latinOf } from './i18n.js?v=r19';
 
 const $ = (s) => document.querySelector(s);
 const DIR = 'data-rad/', VER = 'r9';
@@ -311,7 +311,7 @@ function hover(e) {
   const J = view.J, parts = [], nk = namesOn() ? -1 : dotAt(e.offsetX, e.offsetY, e.pointerType === 'touch' ? 24 : 14); if (nk !== S.nh) { S.nh = nk; redraw(); }
   if (nk >= 0) parts.push(`<b>${esc(dn(dotsNow()[nk].n))}</b>`); else if (p.l) parts.push(`<b>${esc(dn(J.byId.get(p.l).n))}</b>`);
   if (p.l2) parts.push(`<small>${esc(t('rad_behind', dn(J.byId.get(p.l2).n)))}</small>`);
-  if (S.mod === 'ct') parts.push(`<small>${Math.round(J.lut[p.b])} HU</small>`);
+  if (S.mod === 'ct' && !J.cb) parts.push(`<small>${Math.round(J.lut[p.b])} HU</small>`);      // cone-beam CT has no true HU
   if (!parts.length) { tip.hidden = true; return; }
   tip.innerHTML = parts.join('<br>'); tip.hidden = false;
   tip.style.left = `${e.offsetX + 16}px`; tip.style.top = `${e.offsetY + 14}px`;
@@ -472,9 +472,9 @@ async function showCase() {
 function caseLabel(c) {
   const sex = c.sex === 'm' ? t('male') : c.sex === 'f' ? t('female') : '';
   const who = [sex, c.age != null ? (c.age < 1 ? t('rad_lt1') : t('rad_age', Math.round(c.age))) : ''].filter(Boolean).join(', ');
-  return `${t('reg_' + c.reg)}${c.seq ? ' · ' + t('seq_' + c.seq) : ''} · ${who}${c.ped ? ' · ' + t('rad_child') : ''}`;
+  return `${t('reg_' + c.reg)}${c.seq ? ' · ' + t('seq_' + c.seq) : ''}${who ? ' · ' + who : ''}${c.ped ? ' · ' + t('rad_child') : ''}`;
 }
-const GRP = { wb: 'wb', head: 'head', headcta: 'head', brain: 'head', braincta: 'head', neck: 'head', iam: 'head', cspine: 'spine', tspine: 'spine', lumbar: 'spine', spine: 'spine', sacrum: 'spine', chest: 'thorax', chestcta: 'thorax', heart: 'thorax', aorta: 'thorax', breast: 'thorax', trunk: 'thorax', abd: 'abd', abdpel: 'abd', abdpelcta: 'abd', abdpv: 'abd', pelvis: 'abd', biliary: 'abd', prostate: 'abd', uterus: 'abd' };
+const GRP = { wb: 'wb', head: 'head', ear: 'head', headcta: 'head', brain: 'head', braincta: 'head', neck: 'head', iam: 'head', cspine: 'spine', tspine: 'spine', lumbar: 'spine', spine: 'spine', sacrum: 'spine', chest: 'thorax', chestcta: 'thorax', heart: 'thorax', aorta: 'thorax', breast: 'thorax', trunk: 'thorax', abd: 'abd', abdpel: 'abd', abdpelcta: 'abd', abdpv: 'abd', pelvis: 'abd', biliary: 'abd', prostate: 'abd', uterus: 'abd' };
 const GO = ['wb', 'head', 'spine', 'thorax', 'abd', 'limb'];
 let flt = '';
 function caseMenu() {
@@ -506,7 +506,7 @@ function bind() {
   $('#radOp').oninput = (e) => { S.op = +e.target.value / 100; redraw(); };
   $('#radFilter').oninput = (e) => { S.filter = e.target.value; buildList(); };
   $('#radQuiz').onclick = () => { if (S.quiz) quizStop(); else { $('#radQuiz').classList.add('on'); quizStart(); } };
-  $('#radReset').onclick = () => { S.zoom = 1; S.panX = S.panY = 0; const J = D[key()]; if (!J) return; S.win[key()] = S.mod === 'ct' ? J_win(J, 'soft') : [128, 256]; if (S.mod === 'ct') S.win.ctLast = null; syncWin(); redraw(); };
+  $('#radReset').onclick = () => { S.zoom = 1; S.panX = S.panY = 0; const J = D[key()]; if (!J) return; S.win[key()] = S.mod === 'ct' ? J_win(J, J.cb ? J.win : 'soft') : [128, 256]; if (S.mod === 'ct') S.win.ctLast = null; syncWin(); redraw(); };
   $('#radSlice').oninput = (e) => { if (S.mod === 'xr' || !view) return; view.J.idx[S.plane] = view.n - 1 - +e.target.value; redraw(); };
   const step = (d) => { if (S.mod === 'xr' || !view) return; const i = view.J.idx; i[S.plane] = Math.max(0, Math.min(view.n - 1, i[S.plane] + d)); redraw(); };
   $('#radUp').onclick = () => step(-1); $('#radDown').onclick = () => step(1);

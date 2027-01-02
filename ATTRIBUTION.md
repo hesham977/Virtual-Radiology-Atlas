@@ -84,6 +84,10 @@ In CT s1621 the vertebral ends of ribs 8 to 12 were renumbered; two impossible s
 
 All volumes were cropped, some resampled, and stored in 8 bits. Every added label was looked at in slices before use; small errors at the borders are possible.
 
+## Study added in r19 (January 2027)
+- `ct_ear1`: cone-beam CT of an isolated right temporal bone of a body donor (age and sex not stated), the same bone as the "Real ear" of the 3D Anatomy Atlas. Source: OpenEar library, specimen ZETA: Sieber D, Erfurt P, John S, et al. *Sci Data* 2019;6:180297, https://doi.org/10.5281/zenodo.1473724, CC BY 4.0. Changed (`tools/studies/ear.py`): turned by 25 degrees to the planes of the body, slightly smoothed, resampled to 0.25 mm, stored in 8 bits, air around the bone left blank. Grey values of cone-beam CT are not Hounsfield units, so the atlas shows none for this study.
+- Outlines: those of the library; labyrinth, nerves of the internal acoustic meatus and air spaces divided further for the Anatomy atlas on photographs of slices of the same bone; air cells outside the photographed part traced here from their air.
+
 ## Studies added in r15 (December 2026)
 Each study shows its own source, licence and technical data under "About this study". The studies were cropped, resampled and stored in 8 bits. Findings are named as the owners of the data sets describe them, or are plainly visible; they were not read by a radiologist for this atlas.
 
