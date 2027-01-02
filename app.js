@@ -1,10 +1,10 @@
 /* Virtual Radiology Atlas: page shell (language, theme, modality buttons) around the imaging viewer in rad.js. */
-import { LANGS, loadNames, loadAr, initialLang, setLangCode, lang, applyStatic } from './i18n.js?v=r18';
-import { openRad, radLang } from './rad.js?v=r18';
-import { filmOpen, filmClose, filmLang, filmHash } from './film.js?v=r18';
-import { planesInit, planesLang } from './planes.js?v=r18';
-import { findInit, findLang, findHash } from './find.js?v=r18';
-import { learnOpen, learnClose, sceneHash, learnLang } from './learn.js?v=r18';
+import { LANGS, loadNames, loadAr, initialLang, setLangCode, lang, applyStatic } from './i18n.js?v=r19';
+import { openRad, radLang } from './rad.js?v=r19';
+import { filmOpen, filmClose, filmLang, filmHash } from './film.js?v=r19';
+import { planesInit, planesLang } from './planes.js?v=r19';
+import { findInit, findLang, findHash } from './find.js?v=r19';
+import { learnOpen, learnClose, sceneHash, learnLang } from './learn.js?v=r19';
 const $ = (s) => document.querySelector(s);
 const FLAGS = {
   en: '<svg viewBox="0 0 60 40"><rect width="60" height="40" fill="#012169"/><path d="M0 0l60 40M60 0 0 40" stroke="#fff" stroke-width="8"/><path d="M0 0l60 40M60 0 0 40" stroke="#C8102E" stroke-width="3"/><path d="M30 0v40M0 20h60" stroke="#fff" stroke-width="12"/><path d="M30 0v40M0 20h60" stroke="#C8102E" stroke-width="7"/></svg>',
@@ -40,7 +40,7 @@ $('#menuBtn').onclick = () => $('#side').classList.toggle('closed');
 new MutationObserver(() => { document.body.classList.toggle('panelClosed', $('#side').classList.contains('closed')); dispatchEvent(new Event('resize')); }).observe($('#side'), { attributes: true, attributeFilter: ['class'] });      // the picture moves to the middle when the panel is closed
 // the three large buttons drive the viewer's own modality switch, so both always agree
 // the CT of the whole body opens in its own window (bodyct.js, loaded on first use)
-let bodyMod = null; const bodyErr = (e) => { bodyMod = null; console.error(e); }, bodyLoad = () => (bodyMod ??= import('./bodyct.js?v=r18').then((m) => { m.init({ error: bodyErr }); return m; })), bodyHash = async () => { if (/^#body\b/.test(location.hash)) { const m = await bodyLoad(); if (/^#body$/.test(location.hash)) await m.show(); else m.fromHash(); } else if (bodyMod && location.hash) { const m = await bodyMod; if (m.isOpen()) m.close(); } };
+let bodyMod = null; const bodyErr = (e) => { bodyMod = null; console.error(e); }, bodyLoad = () => (bodyMod ??= import('./bodyct.js?v=r19').then((m) => { m.init({ error: bodyErr }); return m; })), bodyHash = async () => { if (/^#body\b/.test(location.hash)) { const m = await bodyLoad(); if (/^#body$/.test(location.hash)) await m.show(); else m.fromHash(); } else if (bodyMod && location.hash) { const m = await bodyMod; if (m.isOpen()) m.close(); } };
 const modBtn = (m) => $(`#radMod button[data-m="${m}"]`);
 $('#modTop').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.w) { bodyLoad().then((m) => m.show()).catch(bodyErr); return; } if (b.dataset.f) { learnClose(); filmOpen(b.dataset.f); return; } filmClose(); if (b.dataset.l) learnOpen(b.dataset.l); else { learnClose(); modBtn(b.dataset.m).click(); } };
 new MutationObserver(() => { for (const b of $('#modTop').querySelectorAll('[data-m]')) { const on = modBtn(b.dataset.m).classList.contains('on'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } })
@@ -49,6 +49,6 @@ new ResizeObserver(() => document.documentElement.style.setProperty('--top', $('
 (async () => {
   setLangCode(initialLang()); applyStatic(); buildLangMenu(); document.documentElement.style.setProperty('--top', $('#top').offsetHeight + 'px'); setTimeout(() => { document.body.dataset.ui = 1; }, 0);
   if (innerWidth < 760 || innerHeight < 481) $('#side').classList.add('closed');
-  try { await loadNames('data/names.json?v=r18'); applyStatic(); planesInit(); await openRad(); findInit(); document.body.dataset.ready = '1'; const hash = async () => { if (/^#(lecture|question|case|scene)=/.test(location.hash)) filmClose(); else if (location.hash.startsWith('#film=')) learnClose(); await filmHash(); await sceneHash(); await findHash(); await bodyHash().catch(bodyErr); }; addEventListener('hashchange', hash); await hash(); }
+  try { await loadNames('data/names.json?v=r19'); applyStatic(); planesInit(); await openRad(); findInit(); document.body.dataset.ready = '1'; const hash = async () => { if (/^#(lecture|question|case|scene)=/.test(location.hash)) filmClose(); else if (location.hash.startsWith('#film=')) learnClose(); await filmHash(); await sceneHash(); await findHash(); await bodyHash().catch(bodyErr); }; addEventListener('hashchange', hash); await hash(); }
   catch (e) { const f = $('#fatal'); f.hidden = false; f.textContent = 'Could not load the imaging data. Please reload the page. ' + e.message; }
 })();

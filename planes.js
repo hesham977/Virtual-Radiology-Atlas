@@ -1,7 +1,7 @@
 /* Three planes at once with one shared position mark, and the volume view (ray casting in WebGL 2).
    The slices, windows and colours come from the viewer in rad.js; nothing leaves the browser. */
-import { radMulti, radPane, radNow, radMove, radWin, radSelect, radPlaneSet } from './rad.js?v=r18';
-import { t, dn } from './i18n.js?v=r18';
+import { radMulti, radPane, radNow, radMove, radWin, radSelect, radPlaneSet } from './rad.js?v=r19';
+import { t, dn } from './i18n.js?v=r19';
 
 const $ = (s) => document.querySelector(s), P3 = ['ax', 'cor', 'sag'], COL = { ax: '#5ad1ff', cor: '#7ee081', sag: '#ff9d6b' }, NM = { ax: 'c_tra', cor: 'c_cor', sag: 'c_sag' };
 const M = { mode: 1, z: 1, c: null, built: false, W: {}, drag: null, play: 0, dir: 1 };
@@ -68,7 +68,7 @@ function pane(p) {
 }
 function tip(w, c, e) {
   const el = $('#plTip'), v = w.v, x = radNow(); if (!c || !v || x.quiz || c[0] < 0 || c[1] < 0 || c[0] >= v.w || c[1] >= v.h) { el.hidden = true; return; }
-  const s = v.base + c[0] * v.sc + c[1] * v.sr, l = v.lab[s], a = []; if (l) a.push(dn(x.J.byId.get(l).n)); if (x.mod === 'ct') a.push(`${Math.round(x.J.lut[v.img[s]])} HU`);
+  const s = v.base + c[0] * v.sc + c[1] * v.sr, l = v.lab[s], a = []; if (l) a.push(dn(x.J.byId.get(l).n)); if (x.mod === 'ct' && !x.J.cb) a.push(`${Math.round(x.J.lut[v.img[s]])} HU`);
   if (!a.length) { el.hidden = true; return; }
   el.textContent = a.join(' · '); el.hidden = false; const r = root.getBoundingClientRect(), q = w.cv.getBoundingClientRect(); el.style.left = `${Math.min(q.left - r.left + e.offsetX + 14, r.width - el.offsetWidth - 6)}px`; el.style.top = `${q.top - r.top + e.offsetY + 14}px`;
 }
