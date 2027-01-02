@@ -525,7 +525,7 @@ export async function loadNames(url) {
   try { const r = await fetch(url); if (r.ok) NAMES = await r.json(); } catch { NAMES = {}; }
 }
 /* Arabic names of the structures: loaded only when the page is in Arabic; the English name then stands below them */
-export async function loadAr() { if (!AR) try { const r = await fetch('data/names-ar.json?v=r19'); if (r.ok) AR = await r.json(); } catch { /* English names stay */ } }
+export async function loadAr() { if (!AR) try { const r = await fetch('data/names-ar.json?v=r20'); if (r.ok) AR = await r.json(); } catch { /* English names stay */ } }
 export const arOf = (n) => AR?.[n] || '';
 export function latinOf(n) { const l = latin(n); return cur === 'ar' && AR?.[n] ? n + (l && l !== n ? ` · ${l}` : '') : l; }
 function latin(n) { const e = NAMES[n]; if (!e || !e[0]) return ''; return e[4] ? `${e[0]} (${SIDE_WORD.la[e[4] === 'r' ? 0 : 1]})` : e[0]; }

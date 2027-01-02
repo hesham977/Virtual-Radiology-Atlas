@@ -2,7 +2,7 @@
 /* Whole body CT: the CT of the Visible Human Male and Female (courtesy of the U.S. National Library of Medicine) in three planes, with a map that knows the
    structure under every point. Moved here from the 3D Anatomy Atlas. The photographs of the same sections stay in that atlas and are read from there for the comparison.
    Data: data-body/{m,f}/index.json; {a,c,s}t/<n>.webp CT; {a,c,s}l/<k>.bin.gz label maps, 16 pictures in a file. */
-import { t, dn, lang } from './i18n.js?v=r19';
+import { t, dn, lang } from './i18n.js?v=r20';
 const need = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error(`${u}: ${r.status}`); return r; }, json = (u) => need(u).then((r) => r.json()), bytes = (u) => need(u).then((r) => r.arrayBuffer());
 const nm = { head(g, x, y, X, Y, r = 9) { const a = Math.atan2(y - Y, x - X); g.beginPath(); g.moveTo(x, y); for (const d of [.42, -.42]) g.lineTo(x - Math.cos(a + d) * r, y - Math.sin(a + d) * r); g.closePath(); g.fill(); } };
 const PHOTO = '../Anatomy-Atlas/data-sec/';
